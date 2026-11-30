@@ -14,32 +14,15 @@ Discover the models an [Aperture](https://tailscale.com/kb/1542/aperture) gatewa
 
 ## Install
 
-Requirements: Node ^24.22.3 or ≥26.13.1 (matching DSH 0.2.3-alpha.3), and an Aperture instance you can reach.
-
-### 1. Add the plugin
+Requires DSH `0.2.3-alpha.3` or newer, and an Aperture instance you can reach.
 
 ```sh
-# npm (recommended): the published artifact ships a compiled lib/, so no build script has to be authorized
-npx @deepseek-ai/dsh plugin --profile web add dsh-aperture
-
-# git: pulls source, compiled by a prepare script during install; pins a commit
-npx @deepseek-ai/dsh plugin --profile web add github:he0119/dsh-aperture#<sha>
-
-# a local checkout: run pnpm run build first
-npx @deepseek-ai/dsh plugin --profile web add /path/to/dsh-aperture
+npx @deepseek-ai/dsh@alpha plugin --profile web add @he0119/dsh-aperture
 ```
 
-pnpm ≥10 refuses to run a git dependency's build scripts, so the git line **fails the first time**: dsh prints the package key you need, which you write into the profile's `pnpm-workspace.yaml` before running it again (the key takes the **map** form with `true`).
+`web` is the profile name; use yours, then restart it (`npx @deepseek-ai/dsh@alpha web`).
 
-```yaml
-# ~/.dsh/profiles/web/pnpm-workspace.yaml
-allowBuilds:
-  dsh-aperture: true
-```
-
-> That authorization lets this package run code on your machine at install time, outside any agent sandbox. Authorize only source you trust.
-
-### 2. Point it at your instance
+### Point it at your instance
 
 ```yaml
 # ~/.dsh/profiles/web/cordis.patch.yml
@@ -50,15 +33,7 @@ allowBuilds:
 
 This row is the plugin's settings namespace, `aperture`. Patch layers **replace the whole row** rather than deep-merging: what you write is all there is, and keys you leave out fall back to the schema's defaults. You can also fill it in from the GUI: on the **Plugins** page open this package, and its "Instance address" writes the same `aperture.baseUrl`; saving lands in the same file.
 
-### 3. Restart DSH
-
-Bundle changes are not hot-reloaded. Before starting, you can look at the composed result:
-
-```sh
-npx @deepseek-ai/dsh --profile web --dump-config   # should show a "# == dsh-aperture" layer
-```
-
-### 4. Confirm
+### Confirm
 
 The models appear in the selector under the route `Aperture`. The interface lives in two places:
 
@@ -120,23 +95,9 @@ Missing capacity and reasoning levels are filled in from Aperture's own fields �
 
 ## Troubleshooting
 
-### The first `add` from git fails, saying build scripts were ignored?
-
-Add the `allowBuilds` line from the git part of step 1, then re-run — or install from npm, which needs no authorization at all.
-
 ### `Issues with peer dependencies found` during install?
 
 Expected: the `@deepseek-ai/cordis`, `@deepseek-ai/schemastery` and `@deepseek-ai/dsh-settings` packages this plugin peers on ship with DSH and are resolved by DSH itself (they never enter the profile's `node_modules`), so pnpm not seeing them does not affect running the plugin.
-
-### `Failed to resolve dependency: The filename, directory name, or volume label syntax is incorrect. (os error 123)`?
-
-The git spec is scp-style (`git@github.com:he0119/dsh-aperture.git`) — on Windows the colon reads as a drive letter, so it is parsed as a **local path**. Use a spec pnpm recognises: `github:he0119/dsh-aperture`, `git+https://…` or `git+ssh://…`.
-
-### git over HTTPS is unusable on this machine (schannel / `SEC_E_NO_CREDENTIALS`)?
-
-```sh
-git config --global url."git@github.com:".insteadOf "https://github.com/"
-```
 
 ### Some models never show up in the selector?
 

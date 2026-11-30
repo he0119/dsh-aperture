@@ -14,32 +14,15 @@
 
 ## 安装
 
-前提：Node ^24.22.3 或 ≥26.13.1（与官方 DSH 0.2.3-alpha.3 一致），以及一个你能访问的 Aperture 实例。
-
-### 1. 装上插件
+需要 DSH `0.2.3-alpha.3` 及以上，以及一个你能访问的 Aperture 实例。
 
 ```sh
-# npm（推荐）：发布产物里带着编译好的 lib/，安装时不需要授权任何构建脚本
-npx @deepseek-ai/dsh plugin --profile web add dsh-aperture
-
-# git：拉下来的是源码，靠 prepare 脚本在安装时编译，可以锁 commit
-npx @deepseek-ai/dsh plugin --profile web add github:he0119/dsh-aperture#<sha>
-
-# 本地仓库：先 pnpm run build
-npx @deepseek-ai/dsh plugin --profile web add /path/to/dsh-aperture
+npx @deepseek-ai/dsh@alpha plugin --profile web add @he0119/dsh-aperture
 ```
 
-pnpm ≥10 默认拒绝运行 git 依赖的构建脚本，所以 git 那条**第一次会失败**：dsh 会把要授权的包键打印出来，写进 profile 的 `pnpm-workspace.yaml` 后重跑一次即可（键是**映射**形式，值为 `true`）。
+`web` 是 profile 名，换成你在用的那个；装完重启它（`npx @deepseek-ai/dsh@alpha web`）。
 
-```yaml
-# ~/.dsh/profiles/web/pnpm-workspace.yaml
-allowBuilds:
-  dsh-aperture: true
-```
-
-> 这项授权等于允许该包在你机器上、于 agent 沙箱之外执行安装脚本。只对信任的源码授权。
-
-### 2. 填上你的 Aperture 地址
+### 填上你的 Aperture 地址
 
 ```yaml
 # ~/.dsh/profiles/web/cordis.patch.yml
@@ -50,15 +33,7 @@ allowBuilds:
 
 这一行就是本插件的设置命名空间 `aperture`。补丁层是**整行替换**而不是深合并：你写几项就只有几项，没写的键回落 schema 里的缺省值。也可以直接在界面里填：**插件**页里点开本插件，「实例地址」写的就是同一个 `aperture.baseUrl`，保存后落在同一个文件里。
 
-### 3. 重启 DSH
-
-bundle 变化不会热加载。重启前可以先只看组合结果：
-
-```sh
-npx @deepseek-ai/dsh --profile web --dump-config   # 应出现 "# == dsh-aperture" 层
-```
-
-### 4. 确认
+### 确认
 
 模型出现在选择器里，路由名 `Aperture`。界面分两处：
 
@@ -121,23 +96,9 @@ npx @deepseek-ai/dsh --profile web --dump-config   # 应出现 "# == dsh-apertur
 
 ## 常见问题
 
-### 从 git 装的时候，第一次 `add` 失败、说构建脚本被忽略？
-
-按[安装](#1-装上插件)里 git 那段的 `allowBuilds` 写一行，然后重跑；或者直接用 npm 安装，不需要任何授权。
-
 ### 装的时候警告 `Issues with peer dependencies found`？
 
 预期内：本包依赖的 `@deepseek-ai/cordis`、`@deepseek-ai/schemastery`、`@deepseek-ai/dsh-settings` 都由 DSH 自带并自行解析，不进 profile 的 `node_modules`，pnpm 看不到它们不影响运行。
-
-### `Failed to resolve dependency: 文件名、目录名或卷标语法不正确。 (os error 123)`？
-
-git 地址用了 `git@github.com:he0119/dsh-aperture.git` 这种 scp 风格——在 Windows 上冒号会被当作盘符，于是被当成**本地路径**。改用 pnpm 认的写法：`github:he0119/dsh-aperture`、`git+https://…` 或 `git+ssh://…`。
-
-### 本机 git 的 HTTPS 不可用（报 schannel / `SEC_E_NO_CREDENTIALS`）？
-
-```sh
-git config --global url."git@github.com:".insteadOf "https://github.com/"
-```
 
 ### 有些模型没出现在选择器里？
 
