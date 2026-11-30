@@ -90,12 +90,12 @@ Host 端的改动要重启才生效，但不必为此停掉日常在用的那个
 shipped 的 `web` 模板拷一份），把本仓库装进去，再在另一个端口上起它。
 
 ```sh
-npx @deepseek-ai/dsh@next --profile web-dev --from-default-profile web   # 只做一次：建出 ~/.dsh/profiles/web-dev
-npx @deepseek-ai/dsh@next plugin --profile web-dev add /path/to/dsh-aperture
-npx @deepseek-ai/dsh@next web-dev --port 3081                            # 开发实例，与日常那个实例互不影响
+npx @deepseek-ai/dsh@alpha --profile web-dev --from-default-profile web   # 只做一次：建出 ~/.dsh/profiles/web-dev
+npx @deepseek-ai/dsh@alpha plugin --profile web-dev add /path/to/dsh-aperture
+npx @deepseek-ai/dsh@alpha web-dev --port 3081                            # 开发实例，与日常那个实例互不影响
 ```
 
-`dsh <name>` 就是 `dsh --profile <name>`，因此 `web-dev` 是 **profile 名**而不是子命令；`--port`
+`npx @deepseek-ai/dsh@alpha <name>` 就是 `npx @deepseek-ai/dsh@alpha --profile <name>`，因此 `web-dev` 是 **profile 名**而不是子命令；`--port`
 是 web app 自己的旗标（与 `--host` / `--no-open` / `--trusted-host` 同一族），启动器只认自己的几个
 旗标，不认识的参数原样转给 app。装进开发 profile 的是**仓库目录本身**（`link:`），所以
 `pnpm run build` 之后重启这个实例就能看到 Host 端的改动，日常那个实例不受影响。
