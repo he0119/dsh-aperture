@@ -12,7 +12,7 @@ Status: implemented
 
 ## Decision
 
-支持线只留 `^0.2.3-alpha.2`：`engines.dsh`、每个 DSH 的 peer 范围与 `devDependencies` 三者
+支持线只留 `^0.2.3-alpha.3`：`engines.dsh`、每个 DSH 的 peer 范围与 `devDependencies` 三者
 写同一条线。更老的宿主在预检处被拒，不再为它们保留分支或复制实现。
 
 ## Alternatives considered
@@ -28,7 +28,7 @@ Status: implemented
 
 ## Consequences
 
-- 装到 0.2.2 及更早的宿主上会被预检拒掉，诊断点名 `engines.dsh`，不再是静默失败。
+- 装到 0.2.3-alpha.2 及更早的宿主上会被预检拒掉，诊断点名 `engines.dsh`。
 - 与 [peer 范围是一条并集](2026-09-28-peer-range-is-a-union.md) 相反：那份并集不再适用；
   拒绝记录读 `requirements`、预检先读 `engines.dsh` 这两条仍然成立。
 - 下次升支持线时，`test/manifest.test.ts` 的 `OUTSIDE` 名单与 `devDependencies` 要一起改；

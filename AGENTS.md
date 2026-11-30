@@ -117,12 +117,8 @@ pnpm test && pnpm run typecheck && pnpm run build
   Extension slots），本插件只往里注册内容——**那一行自己的编辑器对本插件是只读的**，能编辑的
   是挂进去的那一块。没有路由可服务的模型在那张页上**没有座位**，它们由配置页那句话交代
   （`settings.models.footer` 因此不注册）。
-- 颜色只许引用「这一页真的定义过」的 token：Theme 检查面列出的 `--dsw-alias-*`，加上官方原语自己
-  引用的那几个（`bg-layer-3` / `border-l4` / `interactive-bg-hover` 等）与圆角 `--dsw-radius-*`。
-  名单外的名字要登记进 `test/client.test.ts` 的那份 `allowed` 名单并写明理由。反例是
-  `--dsw-alias-settings-card-*`：它只活在官方「模型」页自己那份组件 CSS 里，引用它等于引用空值，
-  亮色主题下卡片连边都看不见（暗色主题反而正常，这就是它一直没被发现的原因）。每条 `var()` 都带
-  中立回落值。
+- 插件自己的颜色只引用 Theme 检查面公开的变量，圆角沿用宿主的 `--dsw-radius-*`。
+  `test/client.test.ts` 核对变量名，每条 `var()` 都带中立回落值。
 - 字典用 `ctx.locale.register(NS, { zh, en })` 一次交齐两种语言，键集必须一致（`locales.ts` 的类型
   与 `test/client.test.ts` 两处都核）；页头那条标题与描述来自 `locale/*.json` 的 `meta.*` 与
   `package.json` 的 `icon`，字典里不再写 `tab`。

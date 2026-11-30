@@ -17,15 +17,11 @@ Status: implemented
 ## Decision
 
 控件全部来自官方原语包 `@deepseek-ai/dsh-client-ui-primitives`
-（`SettingsForm` / `SettingsValueField` / `Button` / `Switch` / `Checkbox` /
-`SegmentedControl` / `Tag` / `StateDot`），本仓库只补排版（分组间距、字段栅格、
-事实的排法）与模型行那张卡：`border-l4` 一档发丝描边加 `--dsw-radius-xl`，编辑器
-内嵌面用 `bg-layer-3` 加一圈 `border-l2`。
+（`SettingsForm` / `SettingsValueField` / `Button` / `Menu` / `Switch` / `Checkbox` /
+`SegmentedControl` / `Tag` / `StateDot`）。本仓库补上分组间距、字段栅格、模型卡的描边与圆角。
 
-颜色只许引用**这一页真的定义过**的 token：Theme 检查面列出的 `--dsw-alias-*`，
-加上官方原语自己引用的那几个（`bg-layer-3` / `border-l4` / `interactive-bg-hover`
-等）与圆角 `--dsw-radius-*`。名单外的名字要登记进 `test/client.test.ts` 的那份
-白名单并写明理由；每条 `var()` 都带中立回落值。
+插件自己的颜色引用 Theme 检查面公开的变量，圆角沿用 `--dsw-radius-*`。
+每条 `var()` 都带中立回落值。
 
 ## Alternatives considered
 
@@ -38,10 +34,8 @@ Status: implemented
 
 ## Consequences
 
-- 官方原语包只有运行时导出、没有随包发布的类型声明，因此这一页 `require` 的是构建
-  产物里的名字；拼错一个名字只会在挂载时抛一句 `undefined is not a function`，所以
-  那份名单与每个原语的 prop 语义由 `test/client.test.ts` 的替身模块钉住（替身只保证
-  接缝语义，官方组件的观感不在本仓库的测试范围内）。
+- 官方原语包发布类型声明，类型检查核对控件名与所传参数；`test/client.test.ts` 再用替身核对
+  打包产物传给控件的参数和用户操作后的行为。
 - 亮色主题下 `bg-layer-*` 全是白色——官方那些层靠阴影分开——所以卡片只能靠描边立住，
   底色只是给暗色主题加一点抬起感。
 - 界面与样式的改动要在真实 dev GUI 里量 `getComputedStyle` 的实测值，深浅两套主题

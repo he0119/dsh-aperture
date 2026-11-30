@@ -5,6 +5,9 @@
  * 编辑器自己算的都是**这一帧的读数**——改了哪几项、哪一项读不出来、界面认不得的覆盖有哪些——它们
  * 全在草稿与报告里，重算一遍比记一份不会漂。
  *
+ * 版面照官方提供商卡里那张模型编辑器：字段两个一组并排放，标签在上、控件在下，不再分「名称与协议」
+ * 「容量」这种小节；协议、输入类型与推理各占一整行。控件使用官方组件，字号、圆角和键盘反馈跟随宿主。
+ *
  * 一行一个「保存」，不摆批量：一份草稿对应多行时「按了保存到底写了哪几行」没有答案。动作左边那句
  * 「有 N 项改动还没写下去」与行首那颗标签走的是同一个数（`pendingChanges`），按下去之前先知道这一按
  * 会不会真的写。
@@ -15,11 +18,13 @@
 import {
   Button,
   Checkbox,
+  IconChevronDownOutlineRegular,
+  Menu,
   SegmentedControl,
   SettingsValueField,
   Tag,
 } from '@deepseek-ai/dsh-client-ui-primitives';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { PanelModel } from '../report.ts';
 import type { FactSource } from '../types.ts';
 import {
@@ -49,10 +54,56 @@ const SOURCE_KEYS: Readonly<Record<string, LocaleKey>> = {
  * 界面上用产品名，写进配置的是标识符，于是选择器里的路由名与这个下拉里的名字是同一套词。
  */
 const PROTOCOLS: ReadonlyArray<{ value: string; label: LocaleKey }> = [
+  { value: 'follow', label: 'reasoningFollow' },
   { value: 'openai-completions', label: 'protocolOpenAiCompletions' },
   { value: 'openai-responses', label: 'protocolOpenAiResponses' },
   { value: 'anthropic-messages', label: 'protocolAnthropicMessages' },
 ];
+
+/** 菜单只记是否展开，选中的协议仍来自这一行的草稿。 */
+function ProtocolMenu({ id, value, disabled, t, onChange }: {
+  id: string;
+  value: string;
+  disabled: boolean;
+  t: PanelTranslate;
+  onChange: (value: string) => void;
+}): ReactNode {
+  const [open, setOpen] = useState(false);
+  const selectedId = value || 'follow';
+  const label = PROTOCOLS.find((option) => option.value === selectedId)?.label;
+  return (
+    <Menu
+      open={open && !disabled}
+      anchor={(
+        <Button
+          id={id}
+          variant="outline"
+          size="sm"
+          disabled={disabled}
+          aria-haspopup="menu"
+          aria-expanded={open && !disabled}
+          aria-labelledby={`${id}-label ${id}-value`}
+          aria-describedby={`${id}-help ${id}-source`}
+          onClick={() => setOpen((previous) => !previous)}
+        >
+          <span id={`${id}-value`}>{label === undefined ? value : t(label)}</span>
+          <IconChevronDownOutlineRegular size={14} />
+        </Button>
+      )}
+      className="dap-controlStart"
+      items={PROTOCOLS.map((option) => ({ id: option.value, label: t(option.label) }))}
+      selectedId={selectedId}
+      onSelect={(id) => {
+        onChange(id === 'follow' ? '' : id);
+        setOpen(false);
+      }}
+      onClose={() => setOpen(false)}
+      autoFocus
+      portal
+      minWidthFromAnchor
+    />
+  );
+}
 
 /** 一个文本类覆盖字段的读写词汇与说明。 */
 interface TextFieldCopy {
@@ -121,8 +172,8 @@ export function ModelEditor(props: ModelEditorProps): ReactNode {
    * 官方 `SettingsValueField` 的语义正好对得上：「已覆盖」= 用户层里有这个键（报告给的
    * `overrideKeys`），「恢复默认」= 把草稿改回「不覆盖」，非法草稿只标出来、由保存拦住。
    *
-   * 长解释进 `help`（官方那个「i」按钮），输入框下面只留一句来源；外层只负责补回跨组件壳的
-   * 相邻字段分隔线，字段自身的间距与控件仍完全交给官方组件。
+   * 长解释进 `help`（官方那个「i」按钮），输入框下面只留一句来源。外层 `.dap-fieldCell` 只负责
+   * 让这一格进两列的栅格；字段自身的间距与控件完全交给官方组件。
    */
   const textField = (key: TextFieldKey, copy: TextFieldCopy) => (
     <div className="dap-fieldCell">
@@ -147,148 +198,138 @@ export function ModelEditor(props: ModelEditorProps): ReactNode {
     </div>
   );
 
-  /** 协议是宿主支持的有限枚举，用原生下拉框避免把任意字符串送到后端。 */
+  /** 协议只列宿主支持的值。 */
   const protocolField = (
-    <div className="dap-fieldCell">
-      <div className="dap-selectField">
-        <div className="dap-selectHead">
-          <label className="dap-selectLabel" htmlFor={`dap-${model.id}-protocol`}>{t('editProtocol')}</label>
-          {declaredIn(model, 'protocol') ? <Tag tone="info">{t('overridden')}</Tag> : null}
-          {declaredIn(model, 'protocol')
-            ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => onStage({ protocol: '' })}
-                disabled={disabled}
-              >
-                {t('resetField')}
-              </Button>
-            )
-            : null}
-        </div>
-        <select
-          id={`dap-${model.id}-protocol`}
-          className="dap-select"
-          value={draft.protocol}
-          disabled={disabled}
-          aria-describedby={`dap-${model.id}-protocol-help dap-${model.id}-protocol-source`}
-          onChange={(event) => onStage({ protocol: event.target.value })}
-        >
-          <option value="">{t('reasoningFollow')}</option>
-          {PROTOCOLS.map((option) => (
-            <option key={option.value} value={option.value}>{t(option.label)}</option>
-          ))}
-        </select>
-        <span id={`dap-${model.id}-protocol-help`} className="dap-hint">{t('editProtocolHint')}</span>
-        <span id={`dap-${model.id}-protocol-source`} className="dap-hint">
-          {sourceOf(declaredIn(model, 'protocol') ? 'config' : 'aperture')}
-        </span>
+    <div className="dap-stackField">
+      <div className="dap-stackHead">
+        <span className="dap-stackLabel" id={`dap-${model.id}-protocol-label`}>{t('editProtocol')}</span>
+        {declaredIn(model, 'protocol') ? <Tag tone="neutral">{t('overridden')}</Tag> : null}
+        {declaredIn(model, 'protocol')
+          ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => onStage({ protocol: '' })}
+              disabled={disabled}
+            >
+              {t('resetField')}
+            </Button>
+          )
+          : null}
       </div>
+      <ProtocolMenu
+        id={`dap-${model.id}-protocol`}
+        value={draft.protocol}
+        disabled={disabled}
+        t={t}
+        onChange={(protocol) => onStage({ protocol })}
+      />
+      <span id={`dap-${model.id}-protocol-help`} className="dap-hint">{t('editProtocolHint')}</span>
+      <span id={`dap-${model.id}-protocol-source`} className="dap-hint">
+        {sourceOf(declaredIn(model, 'protocol') ? 'config' : 'aperture')}
+      </span>
     </div>
   );
 
   return (
     <div className="dap-editor">
-      <div className="dap-editorHead">
-        <span className="dap-editorId" title={model.id}>{model.id}</span>
-        {unknown.length === 0
-          ? null
-          : (
-            <span className="dap-warnNote">
-              {t('editUnknownOverrides', { keys: overrideKeyNames(unknown, t) })}
-            </span>
-          )}
-        {pending > 0
-          ? <Tag tone="warning" className="dap-editorDirty">{t('dirtyTag')}</Tag>
-          : null}
-      </div>
-      <div className="dap-editGroup">
-        <span className="dap-editGroupTitle">{t('editGroupIdentity')}</span>
-        <div className="dap-fields">
-          {textField('name', {
-            label: 'editName',
-            hint: 'editNameHint',
-            source: (item) => item.provenance.name,
-            cleared: '',
-          })}
-          {textField('alias', {
-            label: 'editAlias',
-            hint: 'editAliasHint',
-            source: () => 'config',
-            cleared: '',
-          })}
-          {protocolField}
+      {unknown.length === 0 && pending === 0
+        ? null
+        : (
+          <div className="dap-editorHead">
+            {unknown.length === 0
+              ? null
+              : (
+                <span className="dap-warnNote">
+                  {t('editUnknownOverrides', { keys: overrideKeyNames(unknown, t) })}
+                </span>
+              )}
+            {pending > 0
+              ? <Tag tone="warning" className="dap-editorDirty">{t('dirtyTag')}</Tag>
+              : null}
+          </div>
+        )}
+      <div className="dap-fields">
+        {textField('name', {
+          label: 'editName',
+          hint: 'editNameHint',
+          source: (item) => item.provenance.name,
+          cleared: '',
+        })}
+        {textField('alias', {
+          label: 'editAlias',
+          hint: 'editAliasHint',
+          source: () => 'config',
+          cleared: '',
+        })}
+        {textField('contextWindow', {
+          label: 'editContextWindow',
+          hint: 'editCapacityHint',
+          source: (item) => item.provenance.limits,
+          cleared: '',
+          numeric: true,
+          // 清空之后回落到的就是发现到的那个数，摆在占位符里最省事。
+          placeholder: (item) => formatCapacity(item.contextWindow),
+        })}
+        {textField('maxTokens', {
+          label: 'editMaxTokens',
+          hint: 'editCapacityHint',
+          source: (item) => item.provenance.limits,
+          cleared: '',
+          numeric: true,
+          placeholder: (item) => formatCapacity(item.maxTokens),
+        })}
+        <div className="dap-fieldCell dap-spanFull">{protocolField}</div>
+        {/* 输入类型与推理各占一整行，与官方「模型」页一样：输入类型在两个容量字段下面独占一行，
+            推理在它下面。分段控件挂 `dap-controlStart`：flex 列的默认拉伸会把它撑满整行。 */}
+        <div className="dap-fieldCell dap-spanFull">
+          <div className="dap-stackField">
+            <span className="dap-stackLabel">{t('editInput')}</span>
+            <div className="dap-control">
+              <Checkbox
+                checked={draft.text}
+                onChange={(next) => onStage({ text: next })}
+                label={t('modalityText')}
+                disabled={disabled}
+              />
+              <Checkbox
+                checked={draft.image}
+                onChange={(next) => onStage({ image: next })}
+                label={t('modalityImage')}
+                disabled={disabled}
+              />
+              {overrides.includes('input') ? <Tag tone="neutral">{t('overridden')}</Tag> : null}
+            </div>
+            <span className="dap-hint">{sourceOf(model.provenance.input)}</span>
+          </div>
         </div>
-      </div>
-      <div className="dap-editGroup">
-        <span className="dap-editGroupTitle">{t('editGroupCapacity')}</span>
-        <div className="dap-fields">
-          {textField('contextWindow', {
-            label: 'editContextWindow',
-            hint: 'editCapacityHint',
-            source: (item) => item.provenance.limits,
-            cleared: '',
-            numeric: true,
-            // 清空之后回落到的就是发现到的那个数，摆在占位符里最省事。
-            placeholder: (item) => formatCapacity(item.contextWindow),
-          })}
-          {textField('maxTokens', {
-            label: 'editMaxTokens',
-            hint: 'editCapacityHint',
-            source: (item) => item.provenance.limits,
-            cleared: '',
-            numeric: true,
-            placeholder: (item) => formatCapacity(item.maxTokens),
-          })}
+        <div className="dap-fieldCell dap-spanFull">
+          <div className="dap-stackField">
+            <span className="dap-stackLabel">{t('editReasoning')}</span>
+            {/* 显式给出 `Value`：`options` 里的字面量会被拓宽成 `string`，不给的话 `onChange`
+                拿到的就是 `string`，与草稿上的字面量联合对不上。 */}
+            <SegmentedControl<RowDraft['reasoning']>
+              id={`dap-${model.id}-reasoning`}
+              className="dap-controlStart"
+              label={t('editReasoning')}
+              value={draft.reasoning}
+              options={[
+                { value: 'auto', label: t('reasoningFollow') },
+                { value: 'on', label: t('reasoningOn') },
+                { value: 'off', label: t('reasoningOff') },
+              ]}
+              onChange={(next) => onStage({ reasoning: next })}
+              disabled={disabled}
+            />
+            <span className="dap-hint">{sourceOf(model.provenance.reasoning)}</span>
+          </div>
         </div>
-      </div>
-      {/* 一个字段一行，输入类型与推理各占一行——官方「模型」页也让输入类型在容量字段下方独占一行。
-          分段控件挂 `dap-controlStart`：flex 列的默认拉伸会把它撑满整行，官方自己也是放在
-          `align-items: flex-start` 的容器里用的。 */}
-      <div className="dap-editGroup">
-        <span className="dap-editGroupTitle">{t('editInput')}</span>
-        <div className="dap-control">
-          <Checkbox
-            checked={draft.text}
-            onChange={(next) => onStage({ text: next })}
-            label={t('modalityText')}
-            disabled={disabled}
-          />
-          <Checkbox
-            checked={draft.image}
-            onChange={(next) => onStage({ image: next })}
-            label={t('modalityImage')}
-            disabled={disabled}
-          />
-          {overrides.includes('input') ? <Tag tone="neutral">{t('overridden')}</Tag> : null}
-        </div>
-        <span className="dap-hint">{sourceOf(model.provenance.input)}</span>
-      </div>
-      <div className="dap-editGroup">
-        <span className="dap-editGroupTitle">{t('editReasoning')}</span>
-        {/* 显式给出 `Value`：`options` 里的字面量会被拓宽成 `string`，不给的话 `onChange`
-            拿到的就是 `string`，与草稿上的字面量联合对不上。 */}
-        <SegmentedControl<RowDraft['reasoning']>
-          id={`dap-${model.id}-reasoning`}
-          className="dap-controlStart"
-          label={t('editReasoning')}
-          value={draft.reasoning}
-          options={[
-            { value: 'auto', label: t('reasoningFollow') },
-            { value: 'on', label: t('reasoningOn') },
-            { value: 'off', label: t('reasoningOff') },
-          ]}
-          onChange={(next) => onStage({ reasoning: next })}
-          disabled={disabled}
-        />
-        <span className="dap-hint">{sourceOf(model.provenance.reasoning)}</span>
       </div>
       {model.endpoints.length === 0
         ? null
         : (
           <div className="dap-endpoints">
-            <span className="dap-editGroupTitle">{t('factEndpoints')}</span>
+            <span className="dap-stackLabel">{t('factEndpoints')}</span>
             <ul className="dap-endpointList">
               {model.endpoints.map((endpoint) => (
                 <li className="dap-endpoint" key={endpoint}>{endpoint}</li>
@@ -300,17 +341,17 @@ export function ModelEditor(props: ModelEditorProps): ReactNode {
         <span className="dap-actionsNote">
           {pending === 0 ? t('noPendingChanges') : t('pendingChanges', { count: pending })}
         </span>
-        <Button variant="ghost" size="sm" onClick={onCancel} disabled={disabled}>
+        <Button variant="outline" onClick={onCancel} disabled={disabled}>
           {t('cancelRow')}
         </Button>
         {overrides.length === 0
           ? null
           : (
-            <Button variant="outline" size="sm" onClick={onClear} disabled={disabled}>
+            <Button variant="ghost" onClick={onClear} disabled={disabled}>
               {t('clearOverrides')}
             </Button>
           )}
-        <Button variant="primary" size="sm" onClick={onSave} disabled={disabled}>
+        <Button variant="primary" onClick={onSave} disabled={disabled}>
           {busy === `edit:${model.id}` ? t('saving') : t('saveRow')}
         </Button>
       </div>

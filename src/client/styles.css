@@ -5,87 +5,59 @@
   font-size: 13px;
   color: var(--dsw-alias-label-primary, #e6e6e6);
 }
-/* 折叠头按官方「模型」页自己那条折叠行的语言画：`border-l2` 上一条细线，`label-secondary` 的
-   `500` 小字，hover 时提到 `label-primary`。官方 `DisclosureRow` 是聊天里 24px 高、没有内边距也
-   没有反馈的紧凑流式行，箭头还要 hover 才出现，摆在设置卡里就是浮在中间的一条细线。
-   左右各外扩 6px：背景与聚焦框能铺满一行，文字仍与卡片头对齐（页主那条折叠行也是这么让位的）。 */
+/* 模型数目作为元信息跟在折叠按钮外面；下面才是清单。 */
 [data-dsh-aperture] .dap-models {
   display: flex;
   flex-direction: column;
+  gap: 12px;
   border-top: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.28));
-  padding-top: 10px;
+  padding-top: 12px;
+}
+[data-dsh-aperture] .dap-foldHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-height: 28px;
 }
 [data-dsh-aperture] .dap-modelsToggle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: auto;
-  min-height: 32px;
-  margin: 0 -6px;
-  padding: 0 6px;
-  border: 0;
-  border-radius: var(--dsw-radius-sm, 6px);
-  background: none;
-  color: var(--dsw-alias-label-secondary, #c9c9c9);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
+  min-width: 0;
+  max-width: 100%;
 }
-[data-dsh-aperture] .dap-modelsToggle:hover {
-  background: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.06));
-  color: var(--dsw-alias-label-primary, #e6e6e6);
-}
-[data-dsh-aperture] .dap-modelsToggle:focus-visible {
-  outline: 2px solid var(--dsw-alias-brand-primary, #7aaaff);
-  outline-offset: 1px;
-}
-/* 标题过长时省略；数目与箭头都不许被挤走。 */
+/* 标题过长时省略；箭头不许被挤走。 */
 [data-dsh-aperture] .dap-modelsTitle {
   min-width: 0;
   overflow: hidden;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 20px;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-[data-dsh-aperture] .dap-modelsToggle .dap-count {
-  flex: none;
-  margin-left: 2px;
-}
-[data-dsh-aperture] .dap-modelsToggle .dap-chevron {
-  margin-left: auto;
-}
-/* 折叠内容留在折叠头下面。 */
-[data-dsh-aperture] .dap-modelsBody {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding-top: 12px;
 }
 /* 数目跟在标题后面，用等宽数字，免得一轮刷新改写时宽度乱跳。 */
 [data-dsh-aperture] .dap-count {
   font-size: 12px;
   line-height: 18px;
   font-variant-numeric: tabular-nums;
-  color: var(--dsw-alias-label-secondary, #c9c9c9);
+  color: var(--dsw-alias-label-secondary, #8b8b8b);
+}
+[data-dsh-aperture] .dap-modelsBody {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 /* 空状态是官方「模型」页那条虚线盒子：没有内容时给个形状，不留白。 */
 [data-dsh-aperture] .dap-empty {
   margin: 0;
   padding: 12px;
-  border: 0.5px dashed var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.28));
+  border: 0.5px dashed var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.32));
   border-radius: var(--dsw-radius-lg, 16px);
-  text-align: center;
   font-size: 12px;
   line-height: 18px;
-  color: var(--dsw-alias-label-tertiary, #8b8b8b);
+  color: var(--dsw-alias-label-secondary, #8b8b8b);
 }
 [data-dsh-aperture] .dap-hint {
   margin: 0;
   font-size: 12px;
-  line-height: 1.6;
-  color: var(--dsw-alias-label-tertiary, #8b8b8b);
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary, #8b8b8b);
 }
 [data-dsh-aperture] .dap-banner {
   margin: 0;
@@ -110,11 +82,12 @@
   gap: 2px;
   min-width: 0;
 }
-/* 模型清单沿用官方模型页的描边卡片；颜色只使用插件页确实提供的通用 token。 */
+/* 模型行照官方模型条目画：一张 `radius-lg` 的细描边卡，行首整行可点，收起时只有状态点、名字、
+   网关 id 与必要的标签；展开之后编辑器在这一张卡里继续往下排。 */
 [data-dsh-aperture] .dap-rows {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -123,59 +96,38 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  border: 0.5px solid var(--dsw-alias-border-l4, rgba(128, 128, 128, 0.36));
-  border-radius: var(--dsw-radius-xl, 20px);
-  background: var(--dsw-alias-bg-layer-2, transparent);
+  border: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.36));
+  border-radius: var(--dsw-radius-lg, 12px);
 }
 /* 行首是一条盖满整行的按钮：点哪儿都能展开这一行。 */
 [data-dsh-aperture] .dap-cardHead {
-  display: flex;
-  /* 顶着第一行走，不居中：这一行有两行身份（名字 + 事实），居中的话状态点会落在两行中间。 */
-  align-items: flex-start;
-  gap: 10px;
+  justify-content: flex-start;
   width: 100%;
-  padding: 12px 14px;
-  border: 0;
+  min-height: 32px;
   border-radius: inherit;
-  background: none;
-  color: inherit;
-  font: inherit;
   text-align: left;
-  cursor: pointer;
-}
-[data-dsh-aperture] .dap-cardHead:hover {
-  background: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.06));
 }
 [data-dsh-aperture] .dap-cardHead[aria-expanded='true'] {
-  border-bottom: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.28));
-  border-radius: var(--dsw-radius-xl, 20px) var(--dsw-radius-xl, 20px) 0 0;
+  border-radius: var(--dsw-radius-lg, 12px) var(--dsw-radius-lg, 12px) 0 0;
 }
-[data-dsh-aperture] .dap-cardHead:focus-visible {
-  outline: 2px solid var(--dsw-alias-brand-primary, #7aaaff);
-  outline-offset: 1px;
-}
-/* 状态点：写入与否这一列永远在同一处，扫一眼就能比。22px 就是名字那一行的高度，点因此落在名字中间。 */
+/* 状态点：写入与否这一列永远在同一处，扫一眼就能比。 */
 [data-dsh-aperture] .dap-status {
   display: inline-flex;
   align-items: center;
   flex: none;
-  height: 22px;
 }
+/* 名字与网关 id 同一条基线：名字是主身份，id 是它在这台网关上的名字，长了各自省略。 */
 [data-dsh-aperture] .dap-identity {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: baseline;
   flex: 1;
+  gap: 8px;
   min-width: 0;
-}
-[data-dsh-aperture] .dap-identityTop {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  min-width: 0;
+  overflow: hidden;
 }
 [data-dsh-aperture] .dap-name {
+  flex: 0 1 auto;
+  min-width: 0;
   overflow: hidden;
   font-size: 14px;
   font-weight: 500;
@@ -183,57 +135,44 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* 事实一项一句（「路由 x」「上下文 1M」），之间用小圆点分开：比一串空格好认，也不抢字号。
-   名字必须是 .dap-factRow 而不是 .dap-facts：报告那张 dl 已经占了 .dap-facts，而且它的规则在后面，
-   同名的话会把这里压成竖排（一条一行）。 */
-[data-dsh-aperture] .dap-factRow {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  column-gap: 6px;
+[data-dsh-aperture] .dap-modelId {
+  flex: 0 1 auto;
   min-width: 0;
-  font-size: 12px;
-  line-height: 18px;
-  font-variant-numeric: tabular-nums;
-  color: var(--dsw-alias-label-tertiary, #8b8b8b);
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--dsw-alias-label-secondary, #c9c9c9);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-[data-dsh-aperture] .dap-factItem + .dap-factItem::before {
-  content: '·';
-  margin-right: 6px;
-  color: var(--dsw-alias-label-tertiary, #8b8b8b);
+[data-dsh-aperture] .dap-tagWrap {
+  display: inline-flex;
+  flex: none;
 }
 [data-dsh-aperture] .dap-chevron {
   display: inline-flex;
   align-items: center;
   flex: none;
-  height: 22px;
-  color: var(--dsw-alias-label-tertiary, #8b8b8b);
+  margin-left: 2px;
+  color: var(--dsw-alias-label-secondary, #8b8b8b);
   transition: transform 160ms ease;
 }
 [data-dsh-aperture] .dap-chevron[data-open='true'] {
   transform: rotate(90deg);
 }
-/* 展开内容留在模型卡片里；四边使用相同的 12px 间距，不再另套一层描边。 */
+/* 展开之后的内容留在这一张模型卡里；左右与行首文字对齐，底部留出 12px。 */
 [data-dsh-aperture] .dap-editor {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin: 12px;
+  gap: 14px;
+  padding: 0 12px 12px;
 }
 [data-dsh-aperture] .dap-editorHead {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   min-width: 0;
-}
-[data-dsh-aperture] .dap-editorId {
-  overflow: hidden;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--dsw-alias-label-tertiary, #8b8b8b);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 [data-dsh-aperture] .dap-editorDirty {
   margin-left: auto;
@@ -243,65 +182,39 @@
   line-height: 18px;
   color: var(--dsw-alias-state-warn-primary, #dd8629);
 }
-[data-dsh-aperture] .dap-editGroup {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-[data-dsh-aperture] .dap-editGroupTitle {
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 18px;
-  color: var(--dsw-alias-label-secondary, #c9c9c9);
-}
-/* 字段按官方设置表单单列排列，并恢复相邻字段的发丝分隔线。 */
+/* 字段两个一组并排：与官方模型行一样，一行放两个同类的字段；窄了退回单列。 */
 [data-dsh-aperture] .dap-fields {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 12px;
 }
 [data-dsh-aperture] .dap-fieldCell {
   min-width: 0;
 }
-[data-dsh-aperture] .dap-fieldCell + .dap-fieldCell {
-  border-top: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.28));
+[data-dsh-aperture] .dap-spanFull {
+  grid-column: 1 / -1;
 }
-[data-dsh-aperture] .dap-selectField {
+/* 一个带标签的整行控件：协议、输入类型、推理各占一行。 */
+[data-dsh-aperture] .dap-stackField {
   display: flex;
   flex-direction: column;
   gap: 6px;
   padding: 12px 0;
 }
-[data-dsh-aperture] .dap-selectHead {
+[data-dsh-aperture] .dap-stackHead {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-[data-dsh-aperture] .dap-selectLabel {
-  flex: 1;
+[data-dsh-aperture] .dap-stackLabel {
   min-width: 0;
   font-size: 13px;
   font-weight: 500;
   line-height: 1.5;
-}
-[data-dsh-aperture] .dap-select {
-  box-sizing: border-box;
-  height: 34px;
-  padding: 0 12px;
-  border: 0.5px solid var(--dsw-alias-border-l4, rgba(128, 128, 128, 0.36));
-  border-radius: 8px;
-  background: var(--dsw-alias-bg-layer-3, transparent);
   color: var(--dsw-alias-label-primary, #e6e6e6);
-  font: inherit;
-  font-size: 13px;
-  line-height: 1.5;
 }
-[data-dsh-aperture] .dap-select:focus-visible {
-  outline: none;
-  border-color: var(--dsw-alias-brand-primary, #7aaaff);
-}
-[data-dsh-aperture] .dap-select:disabled {
-  color: var(--dsw-alias-label-tertiary, #8b8b8b);
-  cursor: default;
+[data-dsh-aperture] .dap-stackHead .dap-stackLabel {
+  flex: 1;
 }
 [data-dsh-aperture] .dap-endpoints {
   display: flex;
@@ -332,7 +245,8 @@
 [data-dsh-aperture] .dap-control {
   display: flex;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 16px;
   font-size: 13px;
   line-height: 1.5;
 }
@@ -341,19 +255,25 @@
 [data-dsh-aperture] .dap-controlStart {
   align-self: flex-start;
 }
+/* 动作按官方卡片的底部排：左边一句「还有几项没写下去」，按钮一律靠右，主按钮在最右。 */
 [data-dsh-aperture] .dap-actions {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   flex-wrap: wrap;
   gap: 8px;
   padding-top: 4px;
 }
-/* 左边那句「还有几项没写下去」，按钮一律靠右，主按钮在最右。 */
 [data-dsh-aperture] .dap-actionsNote {
   margin-right: auto;
   font-size: 12px;
   line-height: 18px;
-  color: var(--dsw-alias-label-tertiary, #8b8b8b);
+  color: var(--dsw-alias-label-secondary, #8b8b8b);
+}
+@media (width <= 720px) {
+  [data-dsh-aperture] .dap-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   [data-dsh-aperture] .dap-chevron:where(*) {

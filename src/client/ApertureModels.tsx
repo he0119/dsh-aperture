@@ -17,12 +17,13 @@
  *
  * **这一块默认收着**：卡片座位在官方「模型」页里是**每一行都渲染**的（页主的派发不带「这一行展开
  * 了吗」这个事实），摊开一次是十几行的清单，收着才不喧宾夺主——标题与模型数目在折叠头上仍然一眼
- * 能看到。页主自己的编辑器（点「编辑」才出现的那一块）与这一块互不影响。
+ * 能看到。折叠头照官方那张提供商卡里「模型」一节的写法：标题与箭头一颗按钮、数目跟在后面，下面
+ * 一条 `border-l2` 细线把它与上面的内容分开。页主自己的编辑器（点「编辑」才出现的那一块）与这一块
+ * 互不影响。
  *
  * 折叠头自己画，不走官方 `DisclosureRow`：那是聊天里 24px 高、没有内边距也没有背景反馈的紧凑流式
- * 行，箭头还要 hover 才出现；摆在设置卡里就成了浮在中间的一条细线。这里按官方「模型」页自己那条
- * 折叠行的语言画（`border-l2` 上一条细线、`label-secondary` 在 hover 时提到 `label-primary`），
- * 箭头常驻在最右、数目跟在标题后面。
+ * 行，箭头还要 hover 才出现；摆在设置卡里就成了浮在中间的一条细线。这里照官方「模型」页那张提供商
+ * 卡里「模型」一节的 `foldToggle`：标题与箭头贴着排（13px/500），数目作为元信息跟在按钮后面。
  *
  * **effect 的依赖里刻意不放注入面**：`inject` 面由渲染器每次渲染重新组装，把它的身份放进依赖会
  * 让 effect 每渲染一次就重跑一次。因此报告用一个自增计数器当重读信号（依赖里只有那个数），注入
@@ -32,7 +33,7 @@
  */
 
 import * as React from 'react';
-import { IconChevronRightOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives';
+import { Button, IconChevronRightOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { PanelAction } from '../panel.ts';
 import type { PanelModel, PanelReport } from '../report.ts';
 import {
@@ -267,21 +268,24 @@ export function ApertureModels(props: ApertureModelsProps) {
           </p>
         )}
       <section className="dap-models">
-        <button
-          type="button"
-          className="dap-modelsToggle"
-          aria-expanded={open ? 'true' : 'false'}
-          aria-controls={bodyId}
-          onClick={() => setOpen((value) => !value)}
-        >
-          <span className="dap-modelsTitle">{title}</span>
+        <div className="dap-foldHead">
+          <Button
+            type="button"
+            size="sm"
+            className="dap-modelsToggle"
+            aria-expanded={open ? 'true' : 'false'}
+            aria-controls={bodyId}
+            onClick={() => setOpen((value) => !value)}
+          >
+            <span className="dap-modelsTitle">{title}</span>
+            <span className="dap-chevron" data-open={open ? 'true' : 'false'}>
+              <IconChevronRightOutlineRegular size={14} />
+            </span>
+          </Button>
           {report === null
             ? null
             : <span className="dap-count">{t('modelsCount', { count: models.length })}</span>}
-          <span className="dap-chevron" data-open={open ? 'true' : 'false'}>
-            <IconChevronRightOutlineRegular size={14} />
-          </span>
-        </button>
+        </div>
         {open
           ? (
             <div className="dap-modelsBody" id={bodyId}>
@@ -300,7 +304,6 @@ export function ApertureModels(props: ApertureModelsProps) {
                             open={opened[model.id] === true}
                             busy={busy}
                             registeredRoutes={report === null ? undefined : report.refresh?.publish?.routes}
-                            hideRouteFacts
                             t={t}
                             onToggle={() => toggleRow(model)}
                             onStage={(changes) => stage(model, changes)}

@@ -677,17 +677,12 @@ function createPrimitives(renderer: MiniReact): Record<string, unknown> {
   };
 
   const Button = (raw: Record<string, unknown>): unknown => {
-    const props = raw as { onClick?: () => void; disabled?: boolean; title?: string; icon?: unknown; children?: unknown };
+    const { variant: _variant, size: _size, icon, children, ...buttonProps } = raw;
     return h(
       'button',
-      {
-        type: 'button',
-        onClick: props.onClick,
-        disabled: props.disabled === true,
-        ...(props.title === undefined ? {} : { title: props.title }),
-      },
-      props.icon ?? null,
-      props.children,
+      { type: 'button', disabled: false, ...buttonProps },
+      icon ?? null,
+      children,
     );
   };
 
@@ -758,6 +753,24 @@ function createPrimitives(renderer: MiniReact): Record<string, unknown> {
     );
   };
 
+  const Menu = (raw: Record<string, unknown>): unknown => {
+    const { anchor, open, items, selectedId, onSelect } = raw as {
+      anchor: unknown;
+      open: boolean;
+      items: ReadonlyArray<{ id: string; label: string }>;
+      selectedId: string;
+      onSelect: (id: string) => void;
+    };
+    return h('span', null, anchor, open ? h('div', { role: 'menu' }, items.map(({ id, label }) =>
+      h('button', {
+        role: 'menuitemradio',
+        'aria-checked': id === selectedId,
+        'data-value': id,
+        onClick: () => onSelect(id),
+      }, label),
+    )) : null);
+  };
+
   return {
     SettingsForm,
     SettingsValueField,
@@ -767,10 +780,12 @@ function createPrimitives(renderer: MiniReact): Record<string, unknown> {
     Tag,
     StateDot,
     DisclosureRow,
+    Menu,
     SegmentedControl,
     SettingsFormModel: FakeSettingsFormModel,
     settingsTextField,
     IconChevronRightOutlineRegular: Icon,
+    IconChevronDownOutlineRegular: Icon,
     IconFlatListOutlineRegular: Icon,
     IconRefreshOutlineRegular: Icon,
   };
@@ -1373,9 +1388,7 @@ describe('Web Client 端', () => {
     );
     assert.ok(counts.size > 20, `样式表里应当有几十条规则，实际 ${String(counts.size)} 条`);
 
-    // 颜色只许用「这一页真的定义过」的名字，两类：Theme 检查面列出的那些，以及官方原语自己引用的那些。
-    // 反例是 `--dsw-alias-settings-card-*`：它只活在官方「模型」页那份组件 CSS 里，插件页上没有定义，
-    // `var()` 于是落到回落值（白 16% 的描边），亮色主题下白底白边——卡片连边都看不见。
+    // 插件自己的配色只引用 Theme 检查面公布的颜色；圆角沿用宿主控件的尺寸变量。
     const allowed = new Set([
       // Theme 检查面（client / Theme / listTokens）列出的
       '--dsw-alias-bg-base',
@@ -1392,14 +1405,6 @@ describe('Web Client 端', () => {
       '--dsw-alias-state-success-primary',
       '--dsw-alias-state-warn-primary',
       '--dsw-specific-sidebar-fill',
-      // 官方原语包自己引用的（在 primitives 的 *.module.css 里能搜到）
-      '--dsw-alias-bg-layer-3',
-      '--dsw-alias-border-l3',
-      '--dsw-alias-border-l4',
-      '--dsw-alias-interactive-bg-hover',
-      '--dsw-alias-label-tertiary',
-      '--dsw-alias-label-dimmed',
-      '--dsw-alias-bg-module-platform',
       // 圆角：主题里定义的一整套，原语用的是 sm / md / lg
       '--dsw-radius-xs',
       '--dsw-radius-sm',
@@ -1408,7 +1413,7 @@ describe('Web Client 端', () => {
       '--dsw-radius-xl',
     ]);
     const used = new Set([...css.matchAll(/var\((--dsw-[a-z0-9-]+)/gu)].map(([, name]) => name!));
-    assert.ok(used.size > 5, `样式表里应当引用好几个 token，实际 ${String(used.size)} 个`);
+    assert.ok(used.size >= 5, `样式表里应当引用好几个 token，实际 ${String(used.size)} 个`);
     assert.deepEqual(
       [...used].filter((name) => !allowed.has(name)).sort(),
       [],
@@ -1728,7 +1733,7 @@ describe('模型清单座位', () => {
     assert.deepEqual(rowIds(mini.tree()), ['deepseek-flash']);
   });
 
-  it('卡片座位不逐行重复「路由 / 协议」：同一张卡里每一行都是那一条路由', async () => {
+  it('卡片座位不逐行重复「路由 / 协议」：收起的一行只有名字与网关 id', async () => {
     const card = driveModels();
     await mountModels(card.mini, card.element);
     const cardText = text(card.mini.tree());
@@ -1738,10 +1743,17 @@ describe('模型清单座位', () => {
       false,
       '协议也由卡片头交代',
     );
-    // 其余事实照旧逐行写出来（数目本身是 `toLocaleString`，跟组件同一处取）。
-    const contextFact = card.t('factContextWindow', { count: count(1_048_576) });
-    assert.match(cardText, new RegExp(contextFact, 'u'));
+    // 与官方模型行一致：收起时只有名字与 id，容量这类事实点开就在字段里。
+    assert.ok(cardText.includes('DeepSeek Flash'), '收起的行应当写着显示名称');
+    assert.ok(cardText.includes('deepseek-flash'), '收起的行应当写着网关 id');
+    assert.equal(cardText.includes(card.t('factContextWindow', { count: count(1_048_576) })), false);
 
+    await openRow(card.mini, 'deepseek-flash');
+    assert.equal(
+      findById(card.mini.tree(), 'dap-deepseek-flash-contextWindow').props.value,
+      '1048576',
+      '展开之后容量就在字段里',
+    );
   });
 
   it('卡片头上那句「哪里不对」不跟着座位走：清单读不到时卡片里也要说', async () => {
@@ -1754,26 +1766,22 @@ describe('模型清单座位', () => {
 });
 
 describe('模型行与刷新', () => {
-  it('模型行收起时只剩一行事实，展开才给编辑器', async () => {
+  it('模型行收起时只有名字、网关 id 与标签，展开才给编辑器', async () => {
     const { mini, element, t } = driveModels();
     await mountModels(mini, element);
 
     const row = rowOf(mini, 'deepseek-flash');
     assert.equal(toggleOf(row).props['aria-expanded'], 'false');
     const collapsed = text(row);
-    // 路由与协议不在行内：卡片头已经写着这一条路由（另有专门用例钉），行内只留差异事实。
+    // 路由与协议不在行内：卡片头已经写着这一条路由（另有专门用例钉）。
     assert.equal(collapsed.includes(CARD_ROUTE), false);
     assert.equal(collapsed.includes('openai-completions'), false);
-    for (const fragment of [
-      t('factContextWindow', { count: count(1_048_576) }),
-      t('factMaxTokens', { count: count(384_000) }),
-      t('modalityText') + '+' + t('modalityImage'),
-      t('reasoningOn'),
-      t('factAlias', { alias: 'deepseek/deepseek-v4-flash' }),
-      t('overriddenCount', { count: 1 }),
-    ]) {
-      assert.ok(collapsed.includes(fragment), `收起的一行应当写着 ${fragment}`);
-    }
+    assert.ok(collapsed.includes('DeepSeek Flash'), '收起的行应当写着显示名称');
+    assert.ok(collapsed.includes('deepseek-flash'), '收起的行应当写着网关 id');
+    assert.ok(collapsed.includes(t('overriddenCount', { count: 1 })), '覆盖过的行挂着标签');
+    // 容量、输入类型、推理这些事实不挤在收起的一行里：展开之后字段自己会说。
+    assert.equal(collapsed.includes(t('factContextWindow', { count: count(1_048_576) })), false);
+    assert.equal(collapsed.includes(t('modalityText') + '+' + t('modalityImage')), false);
     assert.equal(findAll(row, (node) => node.props.id === 'dap-deepseek-flash-name').length, 0, '收起时不该有编辑器');
 
     await openRow(mini, 'deepseek-flash');
@@ -1821,18 +1829,33 @@ describe('模型行与刷新', () => {
     assert.equal(findById(tree, 'dap-deepseek-flash-maxTokens').props.value, '384K');
     assert.equal(findById(tree, 'dap-deepseek-flash-alias').props.value, 'deepseek/deepseek-v4-flash');
     // 协议是有限枚举；没写在用户层里时，下拉框停在「跟随发现」。
-    const protocol = findById(tree, 'dap-deepseek-flash-protocol');
-    assert.equal(protocol.type, 'select');
-    assert.equal(protocol.props.value, '');
+    const protocolId = 'dap-deepseek-flash-protocol';
+    const protocol = findById(tree, protocolId);
+    assert.equal(protocol.props['aria-haspopup'], 'menu');
+    assert.equal(protocol.props['aria-expanded'], false);
+    click(protocol);
+    await mini.flush();
+    const options = () => findAll(mini.tree(), (node) => node.props.role === 'menuitemradio');
     assert.deepEqual(
-      findAll(protocol, (node) => node.type === 'option').map((node) => node.props.value),
-      ['', 'openai-completions', 'openai-responses', 'anthropic-messages'],
+      options().map((node) => node.props['data-value']),
+      ['follow', 'openai-completions', 'openai-responses', 'anthropic-messages'],
     );
+    assert.deepEqual(options().map((node) => node.props['aria-checked']), [true, false, false, false]);
     // 选项文字用官方「模型」页那三个产品名，写进配置的值仍是 schema 标识符。
     assert.deepEqual(
-      findAll(protocol, (node) => node.type === 'option').slice(1).map((node) => text(node)),
+      options().slice(1).map((node) => text(node)),
       ['OpenAI Chat Completions', 'OpenAI Responses', 'Anthropic Messages'],
     );
+    click(options()[2]!);
+    await mini.flush();
+    assert.match(text(findById(mini.tree(), protocolId)), /OpenAI Responses/u);
+    assert.deepEqual(options(), []);
+    click(findById(mini.tree(), protocolId));
+    await mini.flush();
+    click(options()[0]!);
+    await mini.flush();
+    assert.match(text(findById(mini.tree(), protocolId)), /跟随发现/u);
+    assert.match(text(rowOf(mini, 'deepseek-flash')), new RegExp(t('noPendingChanges'), 'u'));
     assert.deepEqual(
       findAll(rowOf(mini, 'deepseek-flash'), (node) => node.props.role === 'checkbox').map((node) => node.props['aria-checked']),
       ['true', 'true'],
