@@ -190,5 +190,5 @@ Host 端与 Web Client 端都是构建产物、都不入库：同一份 `tsdown.
 发新包或换工作流文件名时，要连 Allowed actions 一起核对。名字对不上（大小写、`.yml` 后缀、仓库
 归属）会在 OIDC 换 token 那一步失败；动作没放行则在 PUT 那一步拿到
 `403 ... OIDC permission denied for this action`——它出现在 OIDC 换 token **成功之后**，别当成
-工作流或标签的毛病。`--provenance` 会一并附上构建来源证明，所以发布产物能追溯到具体的 commit
-与工作流。
+工作流或标签的毛病。可信发布会用这次 OIDC 身份为产物签名来源，所以发布产物能追溯到具体的
+commit 与工作流。

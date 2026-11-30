@@ -37,7 +37,7 @@ jobs:
     permissions:
       # contents: write 是给最后那步建 Release 的；npm 那两步不需要它。
       contents: write
-      # 下面两步都要 OIDC：npm 可信发布用它换取短期凭据，provenance 用它签名。
+      # 下面两步都要 OIDC：npm 可信发布用它换取短期凭据，并用同一个身份为产物签名来源。
       id-token: write
     steps:
       # ref 显式钉在标签上：标签推送触发时默认检出的就是它，但被 release.yml 以 workflow_call 调进来时
@@ -51,7 +51,7 @@ jobs:
 
       # 发布固定使用 Node 24.22.3：它与 DSH 0.2.3-alpha.3 的 engines 下限一致，并自带满足可信发布要求（>= 11.5.1）的 npm 11。
       # pnpm 只负责装依赖与跑 prepare（版本同样来自 package.json 的 packageManager），
-      # 真正发布的那一步仍然是 npm —— 可信发布与 provenance 是 npm CLI 的能力。
+      # 真正发布的那一步仍然是 npm —— 可信发布（含来源签名）是 npm CLI 的能力，用不到 pnpm。
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v5
         with:
@@ -139,9 +139,11 @@ jobs:
             echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
 
+      # 不带 --provenance：可信发布由 npm 用这次 OIDC 身份签名来源，开关是多余的。
+      # 万一退回长期 token 发布，才需要显式加 --provenance，并先给 package.json 补上 repository。
       - name: 发布到 npm
         if: steps.check.outputs.skip != 'true'
-        run: npm publish --provenance --access public
+        run: npm publish --access public
 
       - name: 该版本已存在，跳过发布
         if: steps.check.outputs.skip == 'true'
