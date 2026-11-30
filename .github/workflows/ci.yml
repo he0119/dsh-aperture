@@ -23,13 +23,13 @@ jobs:
     steps:
       # v5 起这两个动作跑在 Node 24 上；v4 在 runner 上只会被警告降级执行。
       - uses: actions/checkout@v5
-      # pnpm 的版本不在 workflow 里写死：action-setup 读 package.json 的 packageManager（pnpm@11.7.0），
+      # pnpm 的版本不在 workflow 里写死：action-setup 读 package.json 的 packageManager（pnpm@12.23.0），
       # 与本地 corepack 用的是同一个版本。它必须排在 setup-node 前面——下面的 cache: pnpm 要靠它算 store 路径。
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v5
         with:
           # 跟官方 DSH 的 engines 下限一致，确保插件不会无意中依赖更高版本的 Node。
-          node-version: 22.19.0
+          node-version: 24.22.3
           cache: pnpm
       # 仓库自己没有编译型依赖；安装带来 typescript、各 @deepseek-ai/* 的类型声明，以及打包器
       # tsdown（它依赖的 rolldown 是预编译分发的平台绑定，不在本机编译）。装完 pnpm 会跑 prepare，

@@ -42,7 +42,7 @@ jobs:
       # 它就在这一步直接失败：`Unable to locate executable file: pnpm`。
       - uses: actions/setup-node@v5
         with:
-          node-version: 22.19.0
+          node-version: 24.22.3
           package-manager-cache: false
 
       - id: release

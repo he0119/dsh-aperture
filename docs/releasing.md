@@ -7,7 +7,7 @@
 **合并版本号 PR 不等于发布**：`main` 上的版本号只表示「下一版是这个号」，什么时候发由人按一下按钮
 决定（见下）。
 
-依赖与构建走 pnpm（`packageManager` 钉在 `pnpm@11.7.0`），发布链路上仍有两处是 npm：`npm view` 查线上
+依赖与构建走 pnpm（`packageManager` 钉在 `pnpm@12.23.0`），发布链路上仍有两处是 npm：`npm view` 查线上
 版本、`npm publish` 真发布——可信发布与 provenance 是 npm CLI 的能力，工作流里那两步没有换。
 
 ## 一次发布
@@ -154,7 +154,7 @@ Release 条目还带一句「已发布到 npm」的说明，排在自动日志�
 
 ## 工作流一览
 
-- `.github/workflows/ci.yml`：PR、推 main 时跑 `test` / `typecheck` / `build`（Node 22.19；与官方 DSH
+- `.github/workflows/ci.yml`：PR、推 main 时跑 `test` / `typecheck` / `build`（Node 24.22.3；与官方 DSH
   和本包的 `engines` 下限一致）。它的 job 名 `check` 就是 ruleset 要求的那个状态检查——因此任何 PR
   都得等它绿。
 - `.github/workflows/release.yml`：**只在人工点按钮时跑**（`workflow_dispatch`，没有别的入口，合并 PR

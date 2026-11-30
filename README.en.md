@@ -14,7 +14,7 @@ Discover the models an [Aperture](https://tailscale.com/kb/1542/aperture) gatewa
 
 ## Install
 
-Requirements: Node ^22.19.0 or ≥24.0.0 (matching DSH), and an Aperture instance you can reach.
+Requirements: Node ^24.22.3 or ≥26.13.1 (matching DSH 0.2.3-alpha.3), and an Aperture instance you can reach.
 
 ### 1. Add the plugin
 

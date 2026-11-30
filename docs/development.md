@@ -15,7 +15,7 @@ DSH_APERTURE_LIVE_URL=https://ai.example.ts.net pnpm run test:live   # 只跑端
 DSH_APERTURE_LIVE_URL=https://ai.example.ts.net pnpm run inspect     # 手动走查：打印已注册的路由与 LLM 服务的解析结果（先 pnpm run build）
 ```
 
-包管理器是 pnpm，版本由 `package.json` 的 `packageManager` 钉在 `pnpm@11.7.0`，经 corepack 生效
+包管理器是 pnpm，版本由 `package.json` 的 `packageManager` 钉在 `pnpm@12.23.0`，经 corepack 生效
 （`pnpm --version` 打出来的就是它；`pnpm --version` 不对时先 `corepack enable`）。几个与 npm 不同的地方：
 
 - `pnpm install` 会跑 `prepare`，也就是顺手做一次完整构建；CI 用的是 `pnpm install --frozen-lockfile`。
