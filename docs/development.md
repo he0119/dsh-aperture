@@ -19,7 +19,7 @@ DSH_APERTURE_LIVE_URL=https://ai.example.ts.net pnpm run inspect     # 手动走
 （`pnpm --version` 打出来的就是它；`pnpm --version` 不对时先 `corepack enable`）。几个与 npm 不同的地方：
 
 - `pnpm install` 会跑 `prepare`，也就是顺手做一次完整构建；CI 用的是 `pnpm install --frozen-lockfile`。
-- pnpm 11 默认就会跑 `pre` / `post` 脚本（与 npm 一致），所以 `prebuild` 仍然先清 `lib/`、
+- pnpm 默认就会跑 `pre` / `post` 脚本（与 npm 一致），所以 `prebuild` 仍然先清 `lib/`、
   `pretest` 仍然先重打 Web Client 产物——不必额外配 `enable-pre-post-scripts`。
 - pnpm 默认拦住依赖自带的安装脚本，清单在 `pnpm-workspace.yaml` 的 `allowBuilds`（本仓库只有这一处用到
   该文件）。装完提示 `Ignored build scripts` 时，看那里的注释再决定是否放行。

@@ -38,7 +38,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # test/ 含 .ts 用例，靠 node 自带的类型擦除运行；完整类型检查由下一步负责。
       # 客户端那一份测的是**产物** lib/client.js，所以 pnpm test 会先跑 pretest（build:client）重打一次，
-      # 免得对着上一次构建的字节做断言。（pnpm 11 默认就会跑 pre/post 脚本，与 npm 一致。）
+      # 免得对着上一次构建的字节做断言。（pnpm 默认就会跑 pre/post 脚本，与 npm 一致。）
       # 端到端那一份也在 glob 里（test/live.test.ts）：它连的网关由 test/fake-gateway.ts 自己起，
       # 不写死端口、不要网络，因此这里不需要 DSH_APERTURE_LIVE_URL，也不必单独一步。
       - run: pnpm test
