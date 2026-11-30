@@ -38,7 +38,7 @@ jobs:
       # 与 ci.yml 用同一个 Node 下限，避免这里的判断依赖一个比我们声称支持的更高的 Node。
       #
       # package-manager-cache: false 是必须的：setup-node v5 默认按 lockfile 自动开包管理器缓存，那会去
-      # PATH 上找 pnpm——这个 job 故意没装 pnpm（CI 里要有 pnpm/action-setup 排在前面才成立），不关掉
+      # PATH 上找 pnpm——这个 job 故意没装 pnpm（别的工作流里是 pnpm/setup 先把它摆好的），不关掉
       # 它就在这一步直接失败：`Unable to locate executable file: pnpm`。
       - uses: actions/setup-node@v5
         with:

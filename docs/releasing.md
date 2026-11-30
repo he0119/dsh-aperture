@@ -8,7 +8,7 @@
 决定（见下）。
 
 依赖与构建走 pnpm（`packageManager` 钉在 `pnpm@12.23.0`），发布链路上仍有两处是 npm：`npm view` 查线上
-版本、`npm publish` 真发布——可信发布与 provenance 是 npm CLI 的能力，工作流里那两步没有换。
+版本、`pnpm publish --no-git-checks` 真发布——可信发布与来源签名都由 pnpm 用这次 OIDC 身份完成。
 
 ## 一次发布
 
@@ -77,7 +77,7 @@ git push origin v0.4.0                 # 标签不受分支 ruleset 约束，这
 
 ### 工作流绿了但 `npm view` 查不到
 
-可信发布是异步的：`npm publish` 打出 `+ dsh-aperture@0.4.0` 的同时还会说
+可信发布是异步的：`pnpm publish` 打出 `+ dsh-aperture@0.4.0` 的同时还会说
 「Your package is being processed and may take a few minutes to become available」。在那几分钟里，
 registry 对这个版本就是 404，`latest` 也还停在上一版——直接 `curl https://registry.npmjs.org/…`
 同样查不到，不是缓存问题，等一会儿再看。
@@ -105,7 +105,7 @@ Publish 在发 npm 之前仍然做三道硬校验，任何一道不过就**在 n
 回来——`v0.3.3` 就被这样卡过一次。换成前者之后，合并别的 PR 不再影响发布；而 `main` 一旦升到下一个
 版本，旧版本就再也发不出去，那正是倒灌的定义。
 
-> 标签必须带 `v` 前缀且能解析成 `x.y.z`（可带预发布后缀，如 `v0.4.0-rc.1`），`v1.2` 这种会直接失败。
+> 标签必须带 `v` 前缀且能解析成 `x.y.z`（预发布版本如 `v0.2.0-rc.1` 也不接受），`v1.2` 这种会直接失败。
 > 已在 npm 上的同版本会被识别为「已存在」并安全跳过；这一步跳过时，Release 条目仍然会建出来。
 > 判断依据是 `npm view dsh-aperture@<版本>`，而 registry 收下发布不是瞬时的（见「工作流绿了但
 > npm view 查不到」），因此刚发完就重跑同一条工作流，它可能仍当成「没发过」去发一次——那一发会被 npm
@@ -185,10 +185,10 @@ Host 端与 Web Client 端都是构建产物、都不入库：同一份 `tsdown.
 | Repository | `dsh-aperture` |
 | Workflow filename | `publish.yml` |
 | Environment | 留空 |
-| Allowed actions | `npm publish`（界面上的名字；实际放行的是 `createPackage`） |
+| Allowed actions | `npm publish`（npm 界面上的动作名；实际放行的是 `createPackage`，与本地用哪个 CLI 无关） |
 
 发新包或换工作流文件名时，要连 Allowed actions 一起核对。名字对不上（大小写、`.yml` 后缀、仓库
 归属）会在 OIDC 换 token 那一步失败；动作没放行则在 PUT 那一步拿到
 `403 ... OIDC permission denied for this action`——它出现在 OIDC 换 token **成功之后**，别当成
-工作流或标签的毛病。`--provenance` 会一并附上构建来源证明，所以发布产物能追溯到具体的 commit
-与工作流。
+工作流或标签的毛病。可信发布会用这次 OIDC 身份为产物签名来源，所以发布产物能追溯到具体的
+commit 与工作流。
