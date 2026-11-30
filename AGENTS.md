@@ -105,7 +105,7 @@ pnpm test && pnpm run typecheck && pnpm run build && pnpm run check:package
 ## 界面与样式的硬约束
 
 - Web Client 端运行时只 `require` 平台基线里的模块：`react`、`react/jsx-runtime`，以及官方原语包
-  `@deepseek-ai/dsh-client-ui-primitives`——`tsdown.config.ts` 里那份 `EXTERNALS` 就是这三条，
+  `@deepseek-ai/dsh-client-ui-primitives/client`——`tsdown.config.ts` 里那份 `EXTERNALS` 就是这三条，
   `dsh.client.external` 因此是空的。四个服务（`slots` / `locale` / `remote` / `configForms`）都从
   `ctx` 上取。
 - **这条与官方插件指南「不要 require 任何 Harness Client 包」是有意的偏离**：控件、设置表单与图标

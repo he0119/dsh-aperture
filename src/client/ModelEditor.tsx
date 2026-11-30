@@ -23,7 +23,7 @@ import {
   SegmentedControl,
   SettingsValueField,
   Tag,
-} from '@deepseek-ai/dsh-client-ui-primitives';
+} from '@deepseek-ai/dsh-client-ui-primitives/client';
 import { useState, type ReactNode } from 'react';
 import type { PanelModel } from '../report.ts';
 import type { FactSource } from '../types.ts';

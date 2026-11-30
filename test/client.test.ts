@@ -45,7 +45,7 @@ const CLIENT_FILE = join(HERE, '..', 'lib', 'client.js');
 /** Web Client 端上报的模块 id。 */
 const PACKAGE = 'dsh-aperture';
 /** 官方 UI 原语包名（本仓库里只有替身）。 */
-const PRIMITIVES = '@deepseek-ai/dsh-client-ui-primitives';
+const PRIMITIVES = '@deepseek-ai/dsh-client-ui-primitives/client';
 /** 设置页注册的槽位（插件列表里本插件那个包页）。 */
 const CONFIG_SLOT = 'plugins.bundle.config';
 /** 模型清单注册的卡片座位（官方「模型」页按 `settingsNs` 派给每一行路由卡）。 */

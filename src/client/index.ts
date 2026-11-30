@@ -15,7 +15,7 @@
  * `view: 'page'`、不递 `form`（递 `form` 的是行级与条目级），所以得按设置命名空间自己取。
  *
  * 运行时只 require 平台基线里的模块（`react` / `react/jsx-runtime` 与
- * `@deepseek-ai/dsh-client-ui-primitives`）；四个服务都从 `ctx` 上取，因此
+ * `@deepseek-ai/dsh-client-ui-primitives/client`）；四个服务都从 `ctx` 上取，因此
  * `dsh.client.external` 是空的。产物是 `pnpm run build:client`（tsdown）打出来的
  * `lib/client.js`：一个用 `window.__ModuleLoader__.load({ id, factory })` 报名的经典脚本。
  *
@@ -32,8 +32,8 @@ import type {} from '@deepseek-ai/dsh-client-ui-settings/client';
 import type {} from '@deepseek-ai/dsh-client-ui-plugin-manager/client';
 import type {} from '@deepseek-ai/dsh-client-ui-settings-models/client';
 import type {} from '@deepseek-ai/dsh-api-remotes/client';
-import { SettingsFormModel, settingsTextField } from '@deepseek-ai/dsh-client-ui-primitives';
-import type { SettingsFieldSpec, SettingsFormScope } from '@deepseek-ai/dsh-client-ui-primitives';
+import { SettingsFormModel, settingsTextField } from '@deepseek-ai/dsh-client-ui-primitives/client';
+import type { SettingsFieldSpec, SettingsFormScope } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import type { Context } from '@deepseek-ai/cordis';
 import type { RemoteResult, TypertDisposer } from '@deepseek-ai/dsh-typert-protocol';
 import { ApertureModels } from './ApertureModels.tsx';

@@ -41,10 +41,10 @@ assert.ok(client.includes(JSON.stringify(manifest.name)), 'lib/client.js 里的�
 assert.match(client, /exports\.apply = apply/)
 assert.match(client, /exports\.inject = inject/)
 
-// 客户端产物只许 require 平台基线模块。本仓库按包根引入官方控件库（另外几个仓库写 `/client`
-// 子路径），所以这里按包根放行。
+// 客户端产物只许 require 平台基线模块。官方控件库的基线模块是 `/client` 子路径——包根本身指向
+// Host 侧的产物，浏览器里没有对应的模块表条目，带上它运行时会解析不到。
 const requires = [...client.matchAll(/require\("([^"]+)"\)/g)].map(match => match[1])
-const allowed = new Set(['react', 'react/jsx-runtime', '@deepseek-ai/dsh-client-ui-primitives'])
+const allowed = new Set(['react', 'react/jsx-runtime', '@deepseek-ai/dsh-client-ui-primitives/client'])
 for (const specifier of requires) {
   assert.ok(allowed.has(specifier), `客户端产物引入了非基线模块：${specifier}`)
 }

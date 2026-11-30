@@ -11,7 +11,7 @@
 import type {
   SettingsFieldState,
   SettingsFormShell,
-} from '@deepseek-ai/dsh-client-ui-primitives';
+} from '@deepseek-ai/dsh-client-ui-primitives/client';
 import type { PanelAction, PanelModelPatch } from '../panel.ts';
 import type { PanelReport } from '../report.ts';
 import type { PanelTranslate } from './locales.ts';
