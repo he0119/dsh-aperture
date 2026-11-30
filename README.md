@@ -17,7 +17,7 @@
 需要 DSH `0.2.3-alpha.3` 及以上，以及一个你能访问的 Aperture 实例。
 
 ```sh
-npx @deepseek-ai/dsh@alpha plugin --profile web add @he0119/dsh-aperture
+npx @deepseek-ai/dsh@alpha plugin --profile web add dsh-aperture
 ```
 
 `web` 是 profile 名，换成你在用的那个；装完重启它（`npx @deepseek-ai/dsh@alpha web`）。

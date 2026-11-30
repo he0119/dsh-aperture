@@ -17,7 +17,7 @@ Discover the models an [Aperture](https://tailscale.com/kb/1542/aperture) gatewa
 Requires DSH `0.2.3-alpha.3` or newer, and an Aperture instance you can reach.
 
 ```sh
-npx @deepseek-ai/dsh@alpha plugin --profile web add @he0119/dsh-aperture
+npx @deepseek-ai/dsh@alpha plugin --profile web add dsh-aperture
 ```
 
 `web` is the profile name; use yours, then restart it (`npx @deepseek-ai/dsh@alpha web`).
