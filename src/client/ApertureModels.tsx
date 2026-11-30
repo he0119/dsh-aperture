@@ -33,7 +33,7 @@
  */
 
 import * as React from 'react';
-import { Button, IconChevronRightOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives';
+import { Button, IconChevronRightOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import type { PanelAction } from '../panel.ts';
 import type { PanelModel, PanelReport } from '../report.ts';
 import {

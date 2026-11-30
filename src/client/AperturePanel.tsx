@@ -25,8 +25,8 @@ import {
   SettingsValueField,
   Switch,
   Tag,
-} from '@deepseek-ai/dsh-client-ui-primitives';
-import type { SettingsFormActions } from '@deepseek-ai/dsh-client-ui-primitives';
+} from '@deepseek-ai/dsh-client-ui-primitives/client';
+import type { SettingsFormActions } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import type { PanelReport } from '../report.ts';
 import { interpolate, zhDict, type PanelTranslate } from './locales.ts';
 import {

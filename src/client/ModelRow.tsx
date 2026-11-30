@@ -20,8 +20,8 @@ import {
   IconChevronRightOutlineRegular,
   StateDot,
   Tag,
-} from '@deepseek-ai/dsh-client-ui-primitives';
-import type { StateDotState } from '@deepseek-ai/dsh-client-ui-primitives';
+} from '@deepseek-ai/dsh-client-ui-primitives/client';
+import type { StateDotState } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import type { ReactNode } from 'react';
 import type { PanelModel } from '../report.ts';
 import { overrideKeyNames, pendingChanges, type RowDraft } from './draft.ts';
