@@ -70,7 +70,7 @@
 ## 验证（提交前必须全绿）
 
 ```sh
-pnpm test && pnpm run typecheck && pnpm run build
+pnpm test && pnpm run typecheck && pnpm run build && pnpm run check:package
 ```
 
 （`pnpm test` 的 `pretest` 会先重打 Web Client 产物；`pnpm install` 会跑 `prepare`，也就是一次完整
