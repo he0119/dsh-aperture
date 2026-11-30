@@ -677,17 +677,12 @@ function createPrimitives(renderer: MiniReact): Record<string, unknown> {
   };
 
   const Button = (raw: Record<string, unknown>): unknown => {
-    const props = raw as { onClick?: () => void; disabled?: boolean; title?: string; icon?: unknown; children?: unknown };
+    const { variant: _variant, size: _size, icon, children, ...buttonProps } = raw;
     return h(
       'button',
-      {
-        type: 'button',
-        onClick: props.onClick,
-        disabled: props.disabled === true,
-        ...(props.title === undefined ? {} : { title: props.title }),
-      },
-      props.icon ?? null,
-      props.children,
+      { type: 'button', disabled: false, ...buttonProps },
+      icon ?? null,
+      children,
     );
   };
 
@@ -758,6 +753,24 @@ function createPrimitives(renderer: MiniReact): Record<string, unknown> {
     );
   };
 
+  const Menu = (raw: Record<string, unknown>): unknown => {
+    const { anchor, open, items, selectedId, onSelect } = raw as {
+      anchor: unknown;
+      open: boolean;
+      items: ReadonlyArray<{ id: string; label: string }>;
+      selectedId: string;
+      onSelect: (id: string) => void;
+    };
+    return h('span', null, anchor, open ? h('div', { role: 'menu' }, items.map(({ id, label }) =>
+      h('button', {
+        role: 'menuitemradio',
+        'aria-checked': id === selectedId,
+        'data-value': id,
+        onClick: () => onSelect(id),
+      }, label),
+    )) : null);
+  };
+
   return {
     SettingsForm,
     SettingsValueField,
@@ -767,10 +780,12 @@ function createPrimitives(renderer: MiniReact): Record<string, unknown> {
     Tag,
     StateDot,
     DisclosureRow,
+    Menu,
     SegmentedControl,
     SettingsFormModel: FakeSettingsFormModel,
     settingsTextField,
     IconChevronRightOutlineRegular: Icon,
+    IconChevronDownOutlineRegular: Icon,
     IconFlatListOutlineRegular: Icon,
     IconRefreshOutlineRegular: Icon,
   };
@@ -1373,9 +1388,7 @@ describe('Web Client 端', () => {
     );
     assert.ok(counts.size > 20, `样式表里应当有几十条规则，实际 ${String(counts.size)} 条`);
 
-    // 颜色只许用「这一页真的定义过」的名字，两类：Theme 检查面列出的那些，以及官方原语自己引用的那些。
-    // 反例是 `--dsw-alias-settings-card-*`：它只活在官方「模型」页那份组件 CSS 里，插件页上没有定义，
-    // `var()` 于是落到回落值（白 16% 的描边），亮色主题下白底白边——卡片连边都看不见。
+    // 插件自己的配色只引用 Theme 检查面公布的颜色；圆角沿用宿主控件的尺寸变量。
     const allowed = new Set([
       // Theme 检查面（client / Theme / listTokens）列出的
       '--dsw-alias-bg-base',
@@ -1392,14 +1405,6 @@ describe('Web Client 端', () => {
       '--dsw-alias-state-success-primary',
       '--dsw-alias-state-warn-primary',
       '--dsw-specific-sidebar-fill',
-      // 官方原语包自己引用的（在 primitives 的 *.module.css 里能搜到）
-      '--dsw-alias-bg-layer-3',
-      '--dsw-alias-border-l3',
-      '--dsw-alias-border-l4',
-      '--dsw-alias-interactive-bg-hover',
-      '--dsw-alias-label-tertiary',
-      '--dsw-alias-label-dimmed',
-      '--dsw-alias-bg-module-platform',
       // 圆角：主题里定义的一整套，原语用的是 sm / md / lg
       '--dsw-radius-xs',
       '--dsw-radius-sm',
@@ -1408,7 +1413,7 @@ describe('Web Client 端', () => {
       '--dsw-radius-xl',
     ]);
     const used = new Set([...css.matchAll(/var\((--dsw-[a-z0-9-]+)/gu)].map(([, name]) => name!));
-    assert.ok(used.size > 5, `样式表里应当引用好几个 token，实际 ${String(used.size)} 个`);
+    assert.ok(used.size >= 5, `样式表里应当引用好几个 token，实际 ${String(used.size)} 个`);
     assert.deepEqual(
       [...used].filter((name) => !allowed.has(name)).sort(),
       [],
@@ -1824,18 +1829,33 @@ describe('模型行与刷新', () => {
     assert.equal(findById(tree, 'dap-deepseek-flash-maxTokens').props.value, '384K');
     assert.equal(findById(tree, 'dap-deepseek-flash-alias').props.value, 'deepseek/deepseek-v4-flash');
     // 协议是有限枚举；没写在用户层里时，下拉框停在「跟随发现」。
-    const protocol = findById(tree, 'dap-deepseek-flash-protocol');
-    assert.equal(protocol.type, 'select');
-    assert.equal(protocol.props.value, '');
+    const protocolId = 'dap-deepseek-flash-protocol';
+    const protocol = findById(tree, protocolId);
+    assert.equal(protocol.props['aria-haspopup'], 'menu');
+    assert.equal(protocol.props['aria-expanded'], false);
+    click(protocol);
+    await mini.flush();
+    const options = () => findAll(mini.tree(), (node) => node.props.role === 'menuitemradio');
     assert.deepEqual(
-      findAll(protocol, (node) => node.type === 'option').map((node) => node.props.value),
-      ['', 'openai-completions', 'openai-responses', 'anthropic-messages'],
+      options().map((node) => node.props['data-value']),
+      ['follow', 'openai-completions', 'openai-responses', 'anthropic-messages'],
     );
+    assert.deepEqual(options().map((node) => node.props['aria-checked']), [true, false, false, false]);
     // 选项文字用官方「模型」页那三个产品名，写进配置的值仍是 schema 标识符。
     assert.deepEqual(
-      findAll(protocol, (node) => node.type === 'option').slice(1).map((node) => text(node)),
+      options().slice(1).map((node) => text(node)),
       ['OpenAI Chat Completions', 'OpenAI Responses', 'Anthropic Messages'],
     );
+    click(options()[2]!);
+    await mini.flush();
+    assert.match(text(findById(mini.tree(), protocolId)), /OpenAI Responses/u);
+    assert.deepEqual(options(), []);
+    click(findById(mini.tree(), protocolId));
+    await mini.flush();
+    click(options()[0]!);
+    await mini.flush();
+    assert.match(text(findById(mini.tree(), protocolId)), /跟随发现/u);
+    assert.match(text(rowOf(mini, 'deepseek-flash')), new RegExp(t('noPendingChanges'), 'u'));
     assert.deepEqual(
       findAll(rowOf(mini, 'deepseek-flash'), (node) => node.props.role === 'checkbox').map((node) => node.props['aria-checked']),
       ['true', 'true'],

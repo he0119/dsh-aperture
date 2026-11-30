@@ -16,6 +16,7 @@
  */
 
 import {
+  Button,
   IconChevronRightOutlineRegular,
   StateDot,
   Tag,
@@ -88,8 +89,9 @@ export function ModelRow(props: ModelRowProps): ReactNode {
   const status = publishState(model, registeredRoutes, t);
   return (
     <>
-      <button
+      <Button
         type="button"
+        size="sm"
         className="dap-cardHead"
         aria-expanded={open ? 'true' : 'false'}
         onClick={onToggle}
@@ -114,7 +116,7 @@ export function ModelRow(props: ModelRowProps): ReactNode {
         <span className="dap-chevron" data-open={open ? 'true' : 'false'}>
           <IconChevronRightOutlineRegular size={14} />
         </span>
-      </button>
+      </Button>
       {open
         ? (
           <ModelEditor

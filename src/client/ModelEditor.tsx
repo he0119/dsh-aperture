@@ -6,8 +6,7 @@
  * 全在草稿与报告里，重算一遍比记一份不会漂。
  *
  * 版面照官方提供商卡里那张模型编辑器：字段两个一组并排放，标签在上、控件在下，不再分「名称与协议」
- * 「容量」这种小节；输入类型与推理各占一整行。控件仍是官方原语（`SettingsValueField` / `Checkbox` /
- * `SegmentedControl` / `Button`），因此字号、圆角、焦点环都跟着官方走。
+ * 「容量」这种小节；协议、输入类型与推理各占一整行。控件使用官方组件，字号、圆角和键盘反馈跟随宿主。
  *
  * 一行一个「保存」，不摆批量：一份草稿对应多行时「按了保存到底写了哪几行」没有答案。动作左边那句
  * 「有 N 项改动还没写下去」与行首那颗标签走的是同一个数（`pendingChanges`），按下去之前先知道这一按
@@ -19,11 +18,13 @@
 import {
   Button,
   Checkbox,
+  IconChevronDownOutlineRegular,
+  Menu,
   SegmentedControl,
   SettingsValueField,
   Tag,
 } from '@deepseek-ai/dsh-client-ui-primitives';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { PanelModel } from '../report.ts';
 import type { FactSource } from '../types.ts';
 import {
@@ -53,10 +54,56 @@ const SOURCE_KEYS: Readonly<Record<string, LocaleKey>> = {
  * 界面上用产品名，写进配置的是标识符，于是选择器里的路由名与这个下拉里的名字是同一套词。
  */
 const PROTOCOLS: ReadonlyArray<{ value: string; label: LocaleKey }> = [
+  { value: 'follow', label: 'reasoningFollow' },
   { value: 'openai-completions', label: 'protocolOpenAiCompletions' },
   { value: 'openai-responses', label: 'protocolOpenAiResponses' },
   { value: 'anthropic-messages', label: 'protocolAnthropicMessages' },
 ];
+
+/** 菜单只记是否展开，选中的协议仍来自这一行的草稿。 */
+function ProtocolMenu({ id, value, disabled, t, onChange }: {
+  id: string;
+  value: string;
+  disabled: boolean;
+  t: PanelTranslate;
+  onChange: (value: string) => void;
+}): ReactNode {
+  const [open, setOpen] = useState(false);
+  const selectedId = value || 'follow';
+  const label = PROTOCOLS.find((option) => option.value === selectedId)?.label;
+  return (
+    <Menu
+      open={open && !disabled}
+      anchor={(
+        <Button
+          id={id}
+          variant="outline"
+          size="sm"
+          disabled={disabled}
+          aria-haspopup="menu"
+          aria-expanded={open && !disabled}
+          aria-labelledby={`${id}-label ${id}-value`}
+          aria-describedby={`${id}-help ${id}-source`}
+          onClick={() => setOpen((previous) => !previous)}
+        >
+          <span id={`${id}-value`}>{label === undefined ? value : t(label)}</span>
+          <IconChevronDownOutlineRegular size={14} />
+        </Button>
+      )}
+      className="dap-controlStart"
+      items={PROTOCOLS.map((option) => ({ id: option.value, label: t(option.label) }))}
+      selectedId={selectedId}
+      onSelect={(id) => {
+        onChange(id === 'follow' ? '' : id);
+        setOpen(false);
+      }}
+      onClose={() => setOpen(false)}
+      autoFocus
+      portal
+      minWidthFromAnchor
+    />
+  );
+}
 
 /** 一个文本类覆盖字段的读写词汇与说明。 */
 interface TextFieldCopy {
@@ -151,11 +198,11 @@ export function ModelEditor(props: ModelEditorProps): ReactNode {
     </div>
   );
 
-  /** 协议是宿主支持的有限枚举，用原生下拉框避免把任意字符串送到后端。 */
+  /** 协议只列宿主支持的值。 */
   const protocolField = (
     <div className="dap-stackField">
       <div className="dap-stackHead">
-        <label className="dap-stackLabel" htmlFor={`dap-${model.id}-protocol`}>{t('editProtocol')}</label>
+        <span className="dap-stackLabel" id={`dap-${model.id}-protocol-label`}>{t('editProtocol')}</span>
         {declaredIn(model, 'protocol') ? <Tag tone="neutral">{t('overridden')}</Tag> : null}
         {declaredIn(model, 'protocol')
           ? (
@@ -170,19 +217,13 @@ export function ModelEditor(props: ModelEditorProps): ReactNode {
           )
           : null}
       </div>
-      <select
+      <ProtocolMenu
         id={`dap-${model.id}-protocol`}
-        className="dap-select"
         value={draft.protocol}
         disabled={disabled}
-        aria-describedby={`dap-${model.id}-protocol-help dap-${model.id}-protocol-source`}
-        onChange={(event) => onStage({ protocol: event.target.value })}
-      >
-        <option value="">{t('reasoningFollow')}</option>
-        {PROTOCOLS.map((option) => (
-          <option key={option.value} value={option.value}>{t(option.label)}</option>
-        ))}
-      </select>
+        t={t}
+        onChange={(protocol) => onStage({ protocol })}
+      />
       <span id={`dap-${model.id}-protocol-help`} className="dap-hint">{t('editProtocolHint')}</span>
       <span id={`dap-${model.id}-protocol-source`} className="dap-hint">
         {sourceOf(declaredIn(model, 'protocol') ? 'config' : 'aperture')}

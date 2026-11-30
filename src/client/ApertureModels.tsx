@@ -33,7 +33,7 @@
  */
 
 import * as React from 'react';
-import { IconChevronRightOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives';
+import { Button, IconChevronRightOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { PanelAction } from '../panel.ts';
 import type { PanelModel, PanelReport } from '../report.ts';
 import {
@@ -269,8 +269,9 @@ export function ApertureModels(props: ApertureModelsProps) {
         )}
       <section className="dap-models">
         <div className="dap-foldHead">
-          <button
+          <Button
             type="button"
+            size="sm"
             className="dap-modelsToggle"
             aria-expanded={open ? 'true' : 'false'}
             aria-controls={bodyId}
@@ -280,7 +281,7 @@ export function ApertureModels(props: ApertureModelsProps) {
             <span className="dap-chevron" data-open={open ? 'true' : 'false'}>
               <IconChevronRightOutlineRegular size={14} />
             </span>
-          </button>
+          </Button>
           {report === null
             ? null
             : <span className="dap-count">{t('modelsCount', { count: models.length })}</span>}

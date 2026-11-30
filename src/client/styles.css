@@ -5,10 +5,7 @@
   font-size: 13px;
   color: var(--dsw-alias-label-primary, #e6e6e6);
 }
-/* 「模型」一节照官方提供商卡里那一段的写法：上面一条 `border-l2` 细线，标题与箭头是一颗贴着文字
-   的按钮（13px/500，箭头 14px 紧随其后），模型数目作为元信息跟在按钮外面；下面才是清单。
-   官方 `DisclosureRow` 是聊天里 24px 高、没有内边距也没有反馈的紧凑流式行，摆在设置卡里就成了浮
-   在中间的一条细线，所以折叠头自己画。 */
+/* 模型数目作为元信息跟在折叠按钮外面；下面才是清单。 */
 [data-dsh-aperture] .dap-models {
   display: flex;
   flex-direction: column;
@@ -24,28 +21,8 @@
   min-height: 28px;
 }
 [data-dsh-aperture] .dap-modelsToggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  margin-left: -4px;
-  padding: 2px 2px 2px 4px;
-  border: 0;
-  border-radius: var(--dsw-radius-sm, 6px);
-  background: none;
-  color: var(--dsw-alias-label-primary, #e6e6e6);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 20px;
-  text-align: left;
-  cursor: pointer;
-}
-[data-dsh-aperture] .dap-modelsToggle:hover {
-  background: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.06));
-}
-[data-dsh-aperture] .dap-modelsToggle:focus-visible {
-  outline: 2px solid var(--dsw-alias-brand-primary, #7aaaff);
-  outline-offset: 1px;
+  min-width: 0;
+  max-width: 100%;
 }
 /* 标题过长时省略；箭头不许被挤走。 */
 [data-dsh-aperture] .dap-modelsTitle {
@@ -59,7 +36,7 @@
   font-size: 12px;
   line-height: 18px;
   font-variant-numeric: tabular-nums;
-  color: var(--dsw-alias-label-tertiary, #8b8b8b);
+  color: var(--dsw-alias-label-secondary, #8b8b8b);
 }
 [data-dsh-aperture] .dap-modelsBody {
   display: flex;
@@ -70,17 +47,17 @@
 [data-dsh-aperture] .dap-empty {
   margin: 0;
   padding: 12px;
-  border: 0.5px dashed var(--dsw-alias-border-l3, rgba(128, 128, 128, 0.32));
+  border: 0.5px dashed var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.32));
   border-radius: var(--dsw-radius-lg, 16px);
   font-size: 12px;
   line-height: 18px;
-  color: var(--dsw-alias-label-tertiary, #8b8b8b);
+  color: var(--dsw-alias-label-secondary, #8b8b8b);
 }
 [data-dsh-aperture] .dap-hint {
   margin: 0;
   font-size: 12px;
   line-height: 18px;
-  color: var(--dsw-alias-label-tertiary, #8b8b8b);
+  color: var(--dsw-alias-label-secondary, #8b8b8b);
 }
 [data-dsh-aperture] .dap-banner {
   margin: 0;
@@ -119,34 +96,19 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  border: 0.5px solid var(--dsw-alias-border-l4, rgba(128, 128, 128, 0.36));
+  border: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.36));
   border-radius: var(--dsw-radius-lg, 12px);
 }
 /* 行首是一条盖满整行的按钮：点哪儿都能展开这一行。 */
 [data-dsh-aperture] .dap-cardHead {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  justify-content: flex-start;
   width: 100%;
   min-height: 32px;
-  padding: 6px 6px 6px 12px;
-  border: 0;
   border-radius: inherit;
-  background: none;
-  color: inherit;
-  font: inherit;
   text-align: left;
-  cursor: pointer;
-}
-[data-dsh-aperture] .dap-cardHead:hover {
-  background: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.06));
 }
 [data-dsh-aperture] .dap-cardHead[aria-expanded='true'] {
   border-radius: var(--dsw-radius-lg, 12px) var(--dsw-radius-lg, 12px) 0 0;
-}
-[data-dsh-aperture] .dap-cardHead:focus-visible {
-  outline: 2px solid var(--dsw-alias-brand-primary, #7aaaff);
-  outline-offset: 1px;
 }
 /* 状态点：写入与否这一列永远在同一处，扫一眼就能比。 */
 [data-dsh-aperture] .dap-status {
@@ -192,7 +154,7 @@
   align-items: center;
   flex: none;
   margin-left: 2px;
-  color: var(--dsw-alias-label-tertiary, #8b8b8b);
+  color: var(--dsw-alias-label-secondary, #8b8b8b);
   transition: transform 160ms ease;
 }
 [data-dsh-aperture] .dap-chevron[data-open='true'] {
@@ -254,28 +216,6 @@
 [data-dsh-aperture] .dap-stackHead .dap-stackLabel {
   flex: 1;
 }
-[data-dsh-aperture] .dap-select {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 240px;
-  height: 34px;
-  padding: 0 12px;
-  border: 0.5px solid var(--dsw-alias-border-l4, rgba(128, 128, 128, 0.36));
-  border-radius: var(--dsw-radius-md, 8px);
-  background: var(--dsw-alias-bg-layer-3, transparent);
-  color: var(--dsw-alias-label-primary, #e6e6e6);
-  font: inherit;
-  font-size: 13px;
-  line-height: 1.5;
-}
-[data-dsh-aperture] .dap-select:focus-visible {
-  outline: none;
-  border-color: var(--dsw-alias-brand-primary, #7aaaff);
-}
-[data-dsh-aperture] .dap-select:disabled {
-  color: var(--dsw-alias-label-tertiary, #8b8b8b);
-  cursor: default;
-}
 [data-dsh-aperture] .dap-endpoints {
   display: flex;
   flex-direction: column;
@@ -328,7 +268,7 @@
   margin-right: auto;
   font-size: 12px;
   line-height: 18px;
-  color: var(--dsw-alias-label-tertiary, #8b8b8b);
+  color: var(--dsw-alias-label-secondary, #8b8b8b);
 }
 @media (width <= 720px) {
   [data-dsh-aperture] .dap-fields {

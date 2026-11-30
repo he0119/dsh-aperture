@@ -49,7 +49,7 @@ const MANIFEST = JSON.parse(
 const PEERS_ONLY: Manifest = { ...MANIFEST, engines: {} };
 
 /** 已经没有的宿主：支持线之外的版本都必须被预检挡下。 */
-const OUTSIDE = ['0.2.2-rc.5', '0.1.7-rc.1', '0.1.5-rc.3', '0.3.0-rc.1'] as const;
+const OUTSIDE = ['0.2.3-alpha.2', '0.2.2-rc.5', '0.1.7-rc.1', '0.1.5-rc.3', '0.3.0-rc.1'] as const;
 
 /** 本仓库构建与测试所对准的 dsh 版本。 */
 const DEV_RUNTIME = getDshRuntimeVersion();
