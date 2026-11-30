@@ -22,7 +22,7 @@ DSH_APERTURE_LIVE_URL=https://ai.example.ts.net pnpm run inspect     # 手动走
 - pnpm 默认就会跑 `pre` / `post` 脚本（与 npm 一致），所以 `prebuild` 仍然先清 `lib/`、
   `pretest` 仍然先重打 Web Client 产物——不必额外配 `enable-pre-post-scripts`。
 - pnpm 默认拦住依赖自带的安装脚本，清单在 `pnpm-workspace.yaml` 的 `allowBuilds`（本仓库只有这一处用到
-  该文件）。装完提示 `Ignored build scripts` 时，看那里的注释再决定是否放行。
+  该文件）。装完提示 `Ignored build scripts` 时，先看下面的「依赖与构建脚本」再改。
 
 `pnpm test` 里的端到端那一份（`test/live.test.ts`）不依赖网络：它在本地起一个假网关
 （`test/fake-gateway.ts`，端口由内核挑），把插件挂到真的 Cordis Loader 上，再断言插件自己注册的
@@ -40,6 +40,25 @@ Messages 各一条），并且 Anthropic 那个思考签名经重放信封回到
 node scripts/fake-aperture-gateway.mjs 54117
 DSH_APERTURE_LIVE_URL=http://127.0.0.1:54117 pnpm run inspect
 ```
+
+## 依赖与构建脚本
+
+`pnpm-workspace.yaml` 里那两项都跟安装过程有关，改之前先看这里的理由。
+
+**`allowBuilds`：两个包都写 `false`。** 从 pnpm 11 起，没被放行的构建会让 `pnpm install` 直接失败
+（`ERR_PNPM_IGNORED_BUILDS`），所以带安装脚本的依赖必须表态：
+
+- `@google/genai`：它的 `prepare` 指向 `scripts/prepare.js`，而发布出去的包里 `files` 白名单没有
+  `scripts/`（只有 `dist/`、`node/`、`web/`），放行只会让安装报「找不到模块」；
+- `protobufjs`：`postinstall` 只在依赖方用了不匹配的 `versionScheme` 时打印一行警告，本仓库不涉及，
+  属于空转。
+
+官方 DSH 的 `pnpm-workspace.yaml` 对这两个包同样写 `false`，理由一样。
+
+**`minimumReleaseAgeExclude`：临时名单。** 从 pnpm 11 起 `minimumReleaseAge` 默认 24 小时，比这更新的
+版本连 lockfile 校验都会被拒（`ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION`）。列在里面的是发布当天就要跟的
+那一代 DSH 全家桶和它带的依赖；等它们在 registry 上放够 24 小时，整段删掉即可，删掉之后
+`pnpm install --frozen-lockfile` 仍然要过。
 
 ## 改代码时两端都要构建，但生效方式不一样
 

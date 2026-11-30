@@ -1,25 +1,14 @@
 # 本仓库只有一个包，所以这里没有 `packages:` —— 这个文件只承载 pnpm 的设置。
 # 设置写在这里而不是 .npmrc：pnpm 10 起以这个文件为准。
 #
-# 从 pnpm 11 起，没被放行的构建会让安装直接失败：
-# 不在 allowBuilds 里的脚本会让 install 以非零码退出，并顺手生成下面这份待填的模板。
-# 两个都显式拒绝，且都核对过原因：
-#   @google/genai —— package.json 的 prepare 指向 scripts/prepare.js，但 files 白名单里
-#                    根本没有 scripts/（发布出去的包只有 dist/ 与 node/、web/），
-#                    放行只会让 install 报「找不到模块」；
-#   protobufjs    —— postinstall 只在依赖方用了不匹配的 versionScheme 时打印一行警告，
-#                    本仓库不涉及，属于空转。
-# 官方 DSH 的 pnpm-workspace.yaml 对这两个包同样写 false（理由也一样：空转的脚本）。
+# 从 pnpm 11 起，没被放行的构建会让安装直接失败，两个包都显式拒绝：
+# 为什么拒它们见 docs/development.md 的「依赖与构建脚本」。
 allowBuilds:
   '@google/genai': false
   protobufjs: false
 
-# 从 pnpm 11 起，minimumReleaseAge 默认是 24 小时：比这更新的包，解析与 lockfile 校验都会被拒
-# （`ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION`），因此发布当天要跟的版本必须逐条豁免。
-# 下面这一串是 0.2.3-alpha.2 那一版 DSH 全家桶，以及它带的 cordis、schemastery、cosmokit 与
-# cordis-plugin-loader——本仓库现在要适配的那一版，发布当天就上了。它只是「这一批具体版本已知、
-# 要装」的记录，不是长期设置：等这批包在 registry 上放够 24 小时，整段删掉即可（删掉之后
-# `pnpm install --frozen-lockfile` 仍然要过）。
+# 从 pnpm 11 起 minimumReleaseAge 默认 24 小时，发布当天要跟的版本得逐条豁免；下面是
+# 0.2.3-alpha.2 那一代的临时名单，放够 24 小时整段删掉即可。
 minimumReleaseAgeExclude:
   - '@deepseek-ai/cordis-plugin-include@1.2.0-alpha.1'
   - '@deepseek-ai/cordis-plugin-loader@1.2.0-alpha.1'
