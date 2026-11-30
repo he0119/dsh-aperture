@@ -1728,7 +1728,7 @@ describe('模型清单座位', () => {
     assert.deepEqual(rowIds(mini.tree()), ['deepseek-flash']);
   });
 
-  it('卡片座位不逐行重复「路由 / 协议」：同一张卡里每一行都是那一条路由', async () => {
+  it('卡片座位不逐行重复「路由 / 协议」：收起的一行只有名字与网关 id', async () => {
     const card = driveModels();
     await mountModels(card.mini, card.element);
     const cardText = text(card.mini.tree());
@@ -1738,10 +1738,17 @@ describe('模型清单座位', () => {
       false,
       '协议也由卡片头交代',
     );
-    // 其余事实照旧逐行写出来（数目本身是 `toLocaleString`，跟组件同一处取）。
-    const contextFact = card.t('factContextWindow', { count: count(1_048_576) });
-    assert.match(cardText, new RegExp(contextFact, 'u'));
+    // 与官方模型行一致：收起时只有名字与 id，容量这类事实点开就在字段里。
+    assert.ok(cardText.includes('DeepSeek Flash'), '收起的行应当写着显示名称');
+    assert.ok(cardText.includes('deepseek-flash'), '收起的行应当写着网关 id');
+    assert.equal(cardText.includes(card.t('factContextWindow', { count: count(1_048_576) })), false);
 
+    await openRow(card.mini, 'deepseek-flash');
+    assert.equal(
+      findById(card.mini.tree(), 'dap-deepseek-flash-contextWindow').props.value,
+      '1048576',
+      '展开之后容量就在字段里',
+    );
   });
 
   it('卡片头上那句「哪里不对」不跟着座位走：清单读不到时卡片里也要说', async () => {
@@ -1754,26 +1761,22 @@ describe('模型清单座位', () => {
 });
 
 describe('模型行与刷新', () => {
-  it('模型行收起时只剩一行事实，展开才给编辑器', async () => {
+  it('模型行收起时只有名字、网关 id 与标签，展开才给编辑器', async () => {
     const { mini, element, t } = driveModels();
     await mountModels(mini, element);
 
     const row = rowOf(mini, 'deepseek-flash');
     assert.equal(toggleOf(row).props['aria-expanded'], 'false');
     const collapsed = text(row);
-    // 路由与协议不在行内：卡片头已经写着这一条路由（另有专门用例钉），行内只留差异事实。
+    // 路由与协议不在行内：卡片头已经写着这一条路由（另有专门用例钉）。
     assert.equal(collapsed.includes(CARD_ROUTE), false);
     assert.equal(collapsed.includes('openai-completions'), false);
-    for (const fragment of [
-      t('factContextWindow', { count: count(1_048_576) }),
-      t('factMaxTokens', { count: count(384_000) }),
-      t('modalityText') + '+' + t('modalityImage'),
-      t('reasoningOn'),
-      t('factAlias', { alias: 'deepseek/deepseek-v4-flash' }),
-      t('overriddenCount', { count: 1 }),
-    ]) {
-      assert.ok(collapsed.includes(fragment), `收起的一行应当写着 ${fragment}`);
-    }
+    assert.ok(collapsed.includes('DeepSeek Flash'), '收起的行应当写着显示名称');
+    assert.ok(collapsed.includes('deepseek-flash'), '收起的行应当写着网关 id');
+    assert.ok(collapsed.includes(t('overriddenCount', { count: 1 })), '覆盖过的行挂着标签');
+    // 容量、输入类型、推理这些事实不挤在收起的一行里：展开之后字段自己会说。
+    assert.equal(collapsed.includes(t('factContextWindow', { count: count(1_048_576) })), false);
+    assert.equal(collapsed.includes(t('modalityText') + '+' + t('modalityImage')), false);
     assert.equal(findAll(row, (node) => node.props.id === 'dap-deepseek-flash-name').length, 0, '收起时不该有编辑器');
 
     await openRow(mini, 'deepseek-flash');
