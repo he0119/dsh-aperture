@@ -172,6 +172,6 @@ pnpm test           # 单元测试 + 端到端（离线运行；需要已安装�
 - [models.dev](https://models.dev)：为 Aperture 未声明的容量与能力做补全。
 - [pi-ai](https://www.npmjs.com/package/@earendil-works/pi-ai)（`@earendil-works/pi-ai`）：三种线缆协议的实现来自它，本插件只负责把发现结果翻译成它的模型描述符。
 
-## License
+## 许可证
 
-MIT
+MIT，见 [LICENSE](LICENSE)。
