@@ -46,3 +46,6 @@ jobs:
       # 它要 DOM 与 JSX，不能并进 Host 那份）。
       - run: pnpm run typecheck
       - run: pnpm run build
+      # 打包自检：exports / files 与 lib/ 里的产物对得上，bundle 补丁插的确实是本包（见
+      # scripts/check-package.mjs）。它读的是磁盘上的产物，所以排在 build 之后。
+      - run: pnpm run check:package
