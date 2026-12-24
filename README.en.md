@@ -93,6 +93,8 @@ Three common examples:
 
 Missing capacity and reasoning levels are filled in from Aperture's own fields → [models.dev](https://models.dev) → a conservative default (the fallback capacity, 128000, the 20s per-request timeout, and the five-minute streaming idle cap are constants in the code, not configuration); `maxTokens` is reported to the Host as a default output cap only when the model declares one itself, and nothing is reported when it does not.
 
+Images sent to a model are at most 2000 pixels wide and 2000 pixels high; larger ones are scaled down proportionally and the saved attachment is unchanged. Very long screenshots become narrow, so split them when small text matters.
+
 ## Troubleshooting
 
 ### `Issues with peer dependencies found` during install?

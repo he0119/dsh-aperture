@@ -48,12 +48,20 @@ import { readReplayState, type ReplayBlock } from './replay.ts';
 /**
  * 一张图片在请求里的目标版本。
  *
+ * 宽、高各不超过 2000 像素，与 `dsh-llm-pi-ai` 在模型目录没有给出上限时的缺省值相同；网关清单与
+ * models.dev 都不带图片尺寸上限，因此这里没有更具体的值可用。
+ *
  * 4 Mi 像素的上限（等价于 2048×2048）与 1 MiB 的单张编码字节硬上限，是 0.2.0 那版发布物上
  * 验证过的一组。`dsh-llm-pi-ai` 现在按请求预算给每张图分 0.75 MiB（20 MiB 预算、20 份），
  * 本插件沿用自己一直用的 1 MiB 单张上限；软目标与硬上限同值，缩尺寸仍由编码器按质量阶梯
  * 先试，超过 1 MiB 才继续缩。
  */
-const REQUEST_IMAGE_POLICY = { maxPixels: 4_194_304, maxImageBytes: 1_048_576 } as const;
+const REQUEST_IMAGE_POLICY = {
+  maxPixels: 4_194_304,
+  maxWidth: 2000,
+  maxHeight: 2000,
+  maxImageBytes: 1_048_576,
+} as const;
 
 /** 一次请求里图片累积后的 base64 字节上限；超过就要求上层先卸载最旧的几张。 */
 const MAX_REQUEST_IMAGE_BYTES = 20_971_520;
@@ -289,10 +297,24 @@ async function prepareRequestImages(
   return versions;
 }
 
-/** 一张图片在本次请求里的目标尺寸。 */
-function requestImageTarget(ref: ImageAttachmentRef): ImageRequestTarget {
+/**
+ * 一张图片在请求里的目标尺寸与字节上限。
+ *
+ * 只由图片自身的宽高与上面那组常量决定，因此同一张图在每一轮里得到同一个版本，不会打断网关的
+ * 提示词缓存。序列化与 `ApertureAdapter.imageRequestTarget` 共用这一个函数。
+ *
+ * @param ref - 宿主归一化之后的图片。
+ * @returns 交给附件服务的目标；字节上限可能让实际编码结果更小。
+ */
+export function requestImageTarget(ref: ImageAttachmentRef): ImageRequestTarget {
   return {
-    ...requestImageDimensions(ref.width, ref.height, REQUEST_IMAGE_POLICY.maxPixels),
+    ...requestImageDimensions(
+      ref.width,
+      ref.height,
+      REQUEST_IMAGE_POLICY.maxPixels,
+      REQUEST_IMAGE_POLICY.maxWidth,
+      REQUEST_IMAGE_POLICY.maxHeight,
+    ),
     maxImageBytes: REQUEST_IMAGE_POLICY.maxImageBytes,
     imageTargetBytes: REQUEST_IMAGE_POLICY.maxImageBytes,
   };
