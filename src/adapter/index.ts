@@ -28,11 +28,11 @@ import {
   type StreamChunk,
 } from '@deepseek-ai/dsh-llm';
 import { idleWatchdog, timeoutOf } from '@deepseek-ai/dsh-timeout';
-import type { AttachmentStore } from '@deepseek-ai/dsh-attachment';
+import type { AttachmentStore, ImageAttachmentRef, ImageRequestTarget } from '@deepseek-ai/dsh-attachment';
 import { normalizeContext, type Api, type Model as PiModel } from '@earendil-works/pi-ai';
 import type { PlannedRoute, ProviderModel, ProviderRoute } from '../plan.ts';
 import type { RuntimeLogger } from '../runtime.ts';
-import { toPiContext } from './context.ts';
+import { requestImageTarget, toPiContext } from './context.ts';
 import { buildModel, effortOption, protocolApi, supportedEfforts } from './route.ts';
 import { toStreamChunks } from './stream.ts';
 
@@ -113,6 +113,16 @@ export class ApertureAdapter extends LlmAdapter {
   /** {@inheritDoc LlmAdapter.resolveModel} */
   override async resolveModel(provider: string, model: string): Promise<LlmResolvedModelInfo> {
     return this.describe(this.current(), provider, model);
+  }
+
+  /**
+   * {@inheritDoc LlmAdapter.imageRequestTarget}
+   *
+   * 基类的缺省实现说「原样发送」，而本插件会缩图：电脑操作按这里的尺寸把截图坐标换算回屏幕，
+   * 与实际发出的图对不上就会点偏。
+   */
+  override imageRequestTarget(_provider: string, _model: string, image: ImageAttachmentRef): ImageRequestTarget {
+    return requestImageTarget(image);
   }
 
   /** {@inheritDoc LlmAdapter.prepareCall} */

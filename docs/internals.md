@@ -23,6 +23,8 @@
   网关 → models.dev → 兜底；`maxTokens` 没人声明就**不写**。
 - [推理等级默认只给两档](../.agents/notes/implemented/architecture/2026-09-23-conservative-reasoning-efforts.md)：
   多给一档就是多一种能被选中的 400。
+- [请求图片的宽高各不超过 2000 像素](../.agents/notes/implemented/bug-fix/2026-12-24-request-images-fit-2000-pixels.md)：
+  与官方缺省一致；宿主换算截图坐标时问到的也是这个尺寸。
 
 **它怎么读配置、怎么注册**
 

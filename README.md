@@ -94,6 +94,8 @@ npx @deepseek-ai/dsh@alpha plugin --profile web add dsh-aperture
 
 容量与推理等级缺失时，按 Aperture 字段 → [models.dev](https://models.dev) → 保守默认值补全（兜底容量 128000、单次请求超时 20s、流式空闲上限 5 分钟是代码里的常量，不是配置项）；`maxTokens` 只有模型自己声明过才会作为默认输出上限报给宿主，没人声明时不报。
 
+发给模型的图片宽、高各不超过 2000 像素，超过的等比例缩小，保存的附件不变。很长的截图会因此变窄，要看清小字就分段截图。
+
 ## 常见问题
 
 ### 装的时候警告 `Issues with peer dependencies found`？
