@@ -47,7 +47,8 @@ export interface StreamConversion {
  * @param events - 一次助手回合的 pi-ai 事件流。
  * @param conversion - 路由、模型与容量事实。
  * @returns 块序列；以 `usage` 与 `finish` 收尾。
- * @throws LlmError 事件流在没有终态事件的情况下结束（`STREAM_CLOSED`）。
+ * @throws LlmError 事件流在没有终态事件的情况下结束（`STREAM_CLOSED`），或模型写完的工具参数不是
+ *   合法的 JSON 对象（`INVALID_TOOL_ARGUMENTS`）。
  */
 export async function* toStreamChunks(
   events: AsyncIterable<AssistantMessageEvent>,
@@ -58,6 +59,9 @@ export async function* toStreamChunks(
   const toolCalls = new Map<number, { id: string; name: string }>();
   // 重放信封的块槽位：按块**首次出现**的顺序记下它对应 pi-ai 的哪个 contentIndex。
   const slots: number[] = [];
+  // 第一个参数非法的工具调用。这时 pi-ai 给出的 `arguments` 是空对象，照样转发会让工具带着空参数
+  // 真的跑起来，所以这个块不收尾，等终态事件到了再决定怎么报。
+  let argumentsError: string | undefined;
 
   for await (const event of events) {
     switch (event.type) {
@@ -113,6 +117,10 @@ export async function* toStreamChunks(
         break;
       }
       case 'toolcall_end':
+        if (event.toolCall.argumentsError !== undefined) {
+          argumentsError ??= `dsh-aperture: 工具调用 "${event.toolCall.name}" 的参数无效：${event.toolCall.argumentsError}`;
+          break;
+        }
         yield {
           type: 'block-end',
           index: event.contentIndex,
@@ -126,6 +134,10 @@ export async function* toStreamChunks(
         break;
       case 'done':
         yield { type: 'usage', usage: mapUsage(event.message.usage) };
+        // 被输出上限截断的参数本来就不完整：保留 `max-tokens` 这个原因，宿主会丢掉没写完的工具调用。
+        if (argumentsError !== undefined && event.message.stopReason !== 'length') {
+          throw new LlmError(argumentsError, 'INVALID_TOOL_ARGUMENTS');
+        }
         yield {
           type: 'finish',
           reason: finishReason(event.message, conversion.contextWindow),

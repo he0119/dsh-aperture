@@ -20,7 +20,7 @@ import type { PanelReport } from './report.ts';
 /** 包名，同时是端点 id 的前缀。 */
 export const PANEL_PACKAGE = 'dsh-aperture';
 
-/** 线上命名空间，也是 Web Client 端注入的服务名（`remote.aperturePanel`）。 */
+/** 线上命名空间，Web Client 端注入的服务名由它拼成（`remote:aperturePanel`）。 */
 export const PANEL_NAMESPACE = 'aperturePanel';
 
 /**

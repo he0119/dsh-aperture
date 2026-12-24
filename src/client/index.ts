@@ -151,7 +151,7 @@ function apply(ctx: Context): void {
   ctx.effect(() => installStyles(), 'dsh-aperture: stylesheet');
   mountRemote(ctx);
 
-  ctx.inject(['remote.aperturePanel'], (scope) => {
+  ctx.inject(['remote:aperturePanel'], (scope) => {
     const t = scope.locale.bind(NS);
     const namespace = () => scope.remote.aperturePanel;
     const panel: PanelFace = {

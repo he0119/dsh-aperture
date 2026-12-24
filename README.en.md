@@ -14,7 +14,7 @@ Discover the models an [Aperture](https://tailscale.com/kb/1542/aperture) gatewa
 
 ## Install
 
-Requires DSH `0.2.3-alpha.3` or newer, and an Aperture instance you can reach.
+Requires DSH `0.4.0-alpha.1` or newer, and an Aperture instance you can reach.
 
 ```sh
 npx @deepseek-ai/dsh@alpha plugin --profile web add dsh-aperture

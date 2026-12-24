@@ -1247,7 +1247,7 @@ describe('Web Client 端', () => {
     assert.deepEqual([...harness.exports.FIELDS], FIELDS);
     // 声明的服务清单与真正去要的那一份必须对得上。
     assert.deepEqual(plain(harness.exports.inject), ['slots', 'locale', 'remote', 'configForms']);
-    assert.deepEqual([...harness.dependencies], ['remote.aperturePanel']);
+    assert.deepEqual([...harness.dependencies], ['remote:aperturePanel']);
     assert.deepEqual([...harness.slotInjections], [CONFIG_SLOT, CARD_SLOT]);
   });
 
