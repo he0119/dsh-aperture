@@ -14,7 +14,7 @@
 
 ## 安装
 
-需要 DSH `0.2.3-alpha.3` 及以上，以及一个你能访问的 Aperture 实例。
+需要 DSH `0.4.0-alpha.1` 及以上，以及一个你能访问的 Aperture 实例。
 
 ```sh
 npx @deepseek-ai/dsh@alpha plugin --profile web add dsh-aperture

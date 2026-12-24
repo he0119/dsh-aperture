@@ -7,7 +7,7 @@
  *
  * 文件末尾那处 `declare module` 是把生成器本该产出的东西手写一份：`TypertRemoteMap` 是拍平的
  * `<命名空间>/<方法>` 键，`TypertRemoteNamespaceMap` 是命名空间到方法表的映射，客户端
- * `ctx.remote.<命名空间>` 与 `ctx.inject(['remote.<命名空间>'])` 都读它。接口名沿用生成器那套
+ * `ctx.remote.<命名空间>` 与 `ctx.inject(['remote:<命名空间>'])` 都读它。接口名沿用生成器那套
  * 十六进制后缀（`aperturePanel` 的 ASCII）；将来真引入生成器时，删掉这一段换成它生成的文件。
  *
  * @module dsh-aperture/client/remote
@@ -86,7 +86,7 @@ export const REMOTE: TypertRemoteContribution = Object.freeze({
  * 官方这块是 Typert 生成器从宿主 FaceModel 生成的（`*.typert.remote-client.d.ts`），而生成器不随
  * DSH 发布，描述符因此两边都手写（见 docs/internals.md）。这一段就是把生成器本该产出的东西手写
  * 一份：`TypertRemoteMap` 是拍平的 `<命名空间>/<方法>` 键，`TypertRemoteNamespaceMap` 是命名空间
- * 到方法表的映射，客户端 `ctx.remote.<命名空间>` 与 `ctx.inject(['remote.<命名空间>'])` 都读它。
+ * 到方法表的映射，客户端 `ctx.remote.<命名空间>` 与 `ctx.inject(['remote:<命名空间>'])` 都读它。
  * 接口名沿用生成器那套十六进制后缀（`aperturePanel` 的 ASCII），将来真引入生成器时，删掉这一段
  * 换成它生成的文件即可。
  */

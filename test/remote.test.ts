@@ -235,7 +235,7 @@ describe('AperturePanelService', () => {
     const { ctx, provided } = stubContext();
     const panel = new AperturePanelService(ctx, recorded.ops);
 
-    // Web Client 端注入的是 `remote.aperturePanel`：注册名、描述符里的 service/namespace 三者
+    // Web Client 端注入的是 `remote:aperturePanel`：注册名、描述符里的 service/namespace 三者
     // 必须是同一个字符串，否则 `$mount` 找不到这个服务。
     assert.equal(panel.name, PANEL_NAMESPACE);
     assert.equal(panel.typertRemote.namespace, PANEL_NAMESPACE);

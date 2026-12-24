@@ -5,17 +5,18 @@
  * 缺省输出上限只活在 pi-ai 侧这一条边界、以及**失败**路径——pi-ai 把失败当作流里的终态事件，
  * 而宿主的重试策略按机器码判断该不该重试。端到端那一条只跑得通正常路径，失败路径只能在这里钉。
  *
- * 这里一次网络请求都不发：模型描述符是纯数据，事件流是自造的，而快照那一条打到一个没人监听的
- * 本地端口（连接被立刻拒绝，正是「已经走到传输层」的证据）。
+ * 这里一次网络请求都不发：模型描述符是纯数据，事件流是自造的（参数非法那一组换成 pi-ai 自己解析
+ * 一段内存里的 SSE），而快照那一条打到一个没人监听的本地端口（连接被立刻拒绝，正是「已经走到
+ * 传输层」的证据）。
  *
  * @module dsh-aperture/test/adapter
  */
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import type { AssistantMessage, AssistantMessageEvent } from '@earendil-works/pi-ai';
+import { normalizeContext, type AssistantMessage, type AssistantMessageEvent } from '@earendil-works/pi-ai';
 import { ApertureAdapter } from '../src/adapter/index.ts';
-import { buildModel, supportedEfforts } from '../src/adapter/route.ts';
+import { buildModel, protocolApi, supportedEfforts } from '../src/adapter/route.ts';
 import { toStreamChunks } from '../src/adapter/stream.ts';
 import { DEFAULT_CONTEXT_WINDOW } from '../src/config.ts';
 import type { PlannedRoute, ProviderModel, ProviderRoute } from '../src/plan.ts';
@@ -296,6 +297,90 @@ async function lastFinish(stream: AsyncIterable<unknown>): Promise<Record<string
   }
   return reason;
 }
+
+/**
+ * 三种协议各自的一段 SSE：模型调用了 `read`，参数写到一半就结束，不是合法的 JSON。
+ *
+ * @param truncated - 为 true 时终止原因是输出上限，否则是正常的工具调用。
+ */
+const BROKEN_CALLS = {
+  'openai-completions': (truncated: boolean) => {
+    const base = { id: 'c', object: 'chat.completion.chunk', created: 1, model: 'm' };
+    return [
+      { ...base, choices: [{ index: 0, delta: { role: 'assistant', tool_calls: [{ index: 0, id: 'call-1', type: 'function', function: { name: 'read', arguments: '{"path": "a' } }] }, finish_reason: null }] },
+      { ...base, choices: [{ index: 0, delta: {}, finish_reason: truncated ? 'length' : 'tool_calls' }] },
+    ];
+  },
+  'openai-responses': (truncated: boolean) => {
+    const item = { type: 'function_call', id: 'fc-1', call_id: 'call-1', name: 'read', arguments: '{"path": "a' };
+    return [
+      { type: 'response.created', response: { id: 'r', status: 'in_progress', output: [] } },
+      { type: 'response.output_item.added', output_index: 0, item: { ...item, arguments: '' } },
+      { type: 'response.function_call_arguments.delta', output_index: 0, item_id: 'fc-1', delta: item.arguments },
+      { type: 'response.function_call_arguments.done', output_index: 0, item_id: 'fc-1', arguments: item.arguments },
+      { type: 'response.output_item.done', output_index: 0, item },
+      truncated
+        ? { type: 'response.incomplete', response: { id: 'r', status: 'incomplete', incomplete_details: { reason: 'max_output_tokens' }, output: [item] } }
+        : { type: 'response.completed', response: { id: 'r', status: 'completed', output: [item] } },
+    ];
+  },
+  'anthropic-messages': (truncated: boolean) => [
+    { type: 'message_start', message: { id: 'a', type: 'message', role: 'assistant', model: 'm', content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } } },
+    { type: 'content_block_start', index: 0, content_block: { type: 'tool_use', id: 'call-1', name: 'read', input: {} } },
+    { type: 'content_block_delta', index: 0, delta: { type: 'input_json_delta', partial_json: '{"path": "a' } },
+    { type: 'content_block_stop', index: 0 },
+    { type: 'message_delta', delta: { stop_reason: truncated ? 'max_tokens' : 'tool_use', stop_sequence: null }, usage: { output_tokens: 2 } },
+    { type: 'message_stop' },
+  ],
+} as const;
+
+/** 让 pi-ai 真的解析一段 SSE，再过一遍转换；抛出之前已经给出的块也留下来。 */
+async function convertBrokenCall(
+  protocol: keyof typeof BROKEN_CALLS,
+  truncated: boolean,
+): Promise<{ readonly collected: Array<Record<string, unknown>>; readonly error: unknown }> {
+  const plan = route({ headers: { authorization: 'Bearer test', 'x-api-key': 'test' } }, protocol);
+  const body = BROKEN_CALLS[protocol](truncated)
+    .map((event) => `${'type' in event ? `event: ${event.type}\n` : ''}data: ${JSON.stringify(event)}\n\n`)
+    .join('');
+  const stream = protocolApi(protocol).streamSimple(
+    buildModel(plan.route.id, plan.provider, model()),
+    normalizeContext({ messages: [{ role: 'user', content: 'hi', timestamp: 0 }] }),
+    {
+      headers: { ...plan.provider.headers },
+      maxRetries: 0,
+      fetch: async () => new Response(body, { headers: { 'content-type': 'text/event-stream' } }),
+    },
+  );
+  const collected: Array<Record<string, unknown>> = [];
+  try {
+    for await (const chunk of toStreamChunks(stream, { provider: plan.route.id, model: 'm' })) {
+      collected.push(chunk as unknown as Record<string, unknown>);
+    }
+    return { collected, error: undefined };
+  } catch (error) {
+    return { collected, error };
+  }
+}
+
+describe('模型写出非法工具参数', () => {
+  for (const protocol of ['openai-completions', 'openai-responses', 'anthropic-messages'] as const) {
+    it(`${protocol}：报 INVALID_TOOL_ARGUMENTS，不把空参数当成一次完整的工具调用`, async () => {
+      const { collected, error } = await convertBrokenCall(protocol, false);
+      assert.equal((error as { code?: unknown } | undefined)?.code, 'INVALID_TOOL_ARGUMENTS', String(error));
+      assert.match(String(error), /"read"/u, '报错要指出是哪个工具');
+      assert.equal(collected.some((chunk) => chunk['type'] === 'block-end'), false, '坏掉的调用不许收尾');
+      assert.equal(collected.at(-1)?.['type'], 'usage', '用量在报错之前交出去');
+    });
+
+    it(`${protocol}：被输出上限截断时仍然是 max-tokens`, async () => {
+      const { collected, error } = await convertBrokenCall(protocol, true);
+      assert.equal(error, undefined);
+      assert.equal(collected.some((chunk) => chunk['type'] === 'block-end'), false);
+      assert.deepEqual(collected.at(-1)?.['reason'], { kind: 'max-tokens' });
+    });
+  }
+});
 
 describe('pi-ai 事件流的转换', () => {
   it('块的开闭、增量和文本内容按流序给出', async () => {
